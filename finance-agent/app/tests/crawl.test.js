@@ -2,7 +2,7 @@
    script injection, and anything wider than a 390px phone screen. */
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { TABS, open, importCSV, overflow, badText, closeBrowser } = require('./helpers');
+const { SCREENS, open, importCSV, overflow, badText, closeBrowser } = require('./helpers');
 
 after(closeBrowser);
 
@@ -41,23 +41,35 @@ for (const [name, csv] of Object.entries(PROFILES)) {
         await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('hearth.v1')); s.cfg.debts.push({ name: '<i>x</i>', match: ['loan'], balance: 5000, apr: 19.9, minimum_payment: 150 }); localStorage.setItem('hearth.v1', JSON.stringify(s)); });
         await p.reload();
       }
+      // set budgets from suggestions and add a goal so those screens have content
+      await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('hearth.v1')); s.budgets = { Dining: 100, Shopping: 50, '<b>x</b>': 10 }; s.goals = (s.goals || []).concat([{ id: 'gx', name: '<img src=x onerror=window.__xss=3>', target: 500, saved: 50, date: '2030-01' }]); s.assets = (s.assets || []).concat([{ id: 'ax', name: '<svg onload=window.__xss=4>', kind: 'Cash', value: 10 }]); localStorage.setItem('hearth.v1', JSON.stringify(s)); });
       for (const level of [1, 2, 3]) {
         await p.evaluate(l => { const s = JSON.parse(localStorage.getItem('hearth.v1')) || {}; s.settings = Object.assign(s.settings || {}, { level: l }); localStorage.setItem('hearth.v1', JSON.stringify(s)); }, level);
-        for (const t of TABS) {
+        for (const [t, sub] of SCREENS) {
+          if (sub) await p.evaluate(([t, sub]) => { const s = JSON.parse(localStorage.getItem('hearth.v1')); s.settings.sub = Object.assign(s.settings.sub || {}, { [t]: sub }); localStorage.setItem('hearth.v1', JSON.stringify(s)); }, [t, sub]);
           await p.goto(p.url().split('#')[0] + '#' + t);
           await p.waitForTimeout(20);
-          const where = `${scheme}/L${level}/${t}`;
+          const where = `${scheme}/L${level}/${t}${sub ? ':' + sub : ''}`;
           const bad = await badText(p);
           if (bad.length) problems.push(where + ' text: ' + bad.join(','));
           const ov = await overflow(p);
           if (ov.length) problems.push(where + ' overflow: ' + ov.join(' | '));
-          // open the first "Go deeper" sheet on each tab and check it too
-          const deeper = p.locator('#view-' + t + ' [data-act="details"], #view-' + t + ' [data-act="debt-info"], #view-' + t + ' [data-act="unusual-info"]').first();
+          const deeper = p.locator('#view-' + t + ' [data-act="details"], #view-' + t + ' [data-act="debt-info"], #view-' + t + ' [data-act="unusual-info"], #view-' + t + ' [data-tx], #view-' + t + ' [data-calday], #view-' + t + ' [data-act="goal-add"]').first();
           if (await deeper.count()) {
             await deeper.click();
             const sb = await badText(p); if (sb.length) problems.push(where + ' sheet text: ' + sb.join(','));
             const so = await overflow(p); if (so.length) problems.push(where + ' sheet overflow: ' + so.join(' | '));
             await p.keyboard.press('Escape');
+          }
+        }
+        // the month in review story, every slide
+        await p.goto(p.url().split('#')[0] + '#spending');
+        const rv = p.locator('#view-spending [data-act="review"]').first();
+        if (await rv.count()) {
+          await rv.click();
+          for (let i = 0; i < 7 && await p.isVisible('#story'); i++) {
+            const sb = await badText(p); if (sb.length) problems.push(`${scheme}/L${level}/story ${i} text: ` + sb.join(','));
+            await p.keyboard.press('ArrowRight');
           }
         }
       }

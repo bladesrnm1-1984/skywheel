@@ -41,7 +41,8 @@ public class HearthBridge {
 
     @JavascriptInterface
     public void setWidget(String json) {
-        // Home-screen widget is planned; the data is kept so a widget can read it later.
+        // Home-screen widget data (HearthWidget reads it).
         activity.getSharedPreferences("hearth", 0).edit().putString("widget", json).apply();
+        HearthWidget.updateAll(activity);
     }
 }

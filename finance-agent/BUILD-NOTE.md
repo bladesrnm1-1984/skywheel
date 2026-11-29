@@ -13,11 +13,15 @@ app is renamed.
 finance-agent/
   household_finance/   Python reference engine + optional Claude CLI agent (desktop use)
   app/
-    src/engine.js      on-device engine, a port of household_finance/analysis.py
+    src/engine.js      on-device engine, a port of household_finance/analysis.py (parity-tested)
     src/csv.js         CSV import (same column rules as data.py)
+    src/insights.js    safe to spend, budgets, cash flow, bill calendar, month review, goals, net worth, daily insight
     src/content.js     "Go deeper" text, research section, sources
-    src/app.js         UI, storage, backup, native bridge hooks
+    src/ui/NN-*.js     UI modules, joined in number order into one private scope by build.py:
+                       00-core (state, migration, icons, category look), 10-charts, 20-home, 30-spending,
+                       40-bills, 50-goals, 60-more (import/backup), 70-review (story), 90-main (routing/events)
     src/style.css, src/shell.html
+    backups/           dated copies of dist/hearth.html from before big changes
     build.py           inlines everything into one HTML file and writes the native copies
     dist/hearth.html            full page (native shells, tests)
     dist/hearth-artifact.html   web artifact body
@@ -82,9 +86,18 @@ back up in the app, uninstall, install from Play, and restore.
 The root `build.gradle` pins Netty 4.1.118 for the build tools: the container's Maven mirror refuses the older
 Netty version AGP 8.13 asks for. `lintDebug` hits the same mirror filter for groovy/asm and was not run.
 
+## Saved data (hearth.v1, version 2)
+`txns, imports, cfg{debts, known_subscriptions, large_purchase_threshold}, settings{level, theme, sensitivity, alerts, sub}`,
+`decisions, dismissed, rules{merchant: category}, overrides{txKey: category}, budgets{category: limit}, goals[], assets[],
+netHistory{YYYY-MM: value}, reviewSeen`. `migrate()` in 00-core fills anything missing, so version 1 data loads unchanged
+(tested). Old links (#subs, #debt, #unusual) map to the new tabs.
+
+## Android widget
+`HearthWidget` (4x2, resizable) shows safe to spend, the daily amount and the next three charges from the JSON the page
+sends with `setWidget`. Long-press the home screen → Widgets → Hearth.
+
 ## Not done yet (next candidates)
-- Home-screen widgets (Swift widget target via expo-target; Android AppWidgetProvider). The page already sends
-  `setWidget` data `{monthly, review, next[]}`; Android stores it in SharedPreferences `hearth/widget`.
+- iOS home-screen widget (Swift widget target via expo-target), reading the same `setWidget` data.
 - PIN lock with on-device encryption of saved data (like Skywheel).
 - Store work: screenshots (iPhone 1320x2868, iPad 2064x2752, Play 1080x1920) from the real app, privacy page,
   listings. Data safety: no data collected; no network access (the Android manifest has no INTERNET permission).

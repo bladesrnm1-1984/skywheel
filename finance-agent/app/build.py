@@ -39,7 +39,15 @@ def body():
             "window.HEARTH_SUB_CATS=" + json.dumps(sorted(SUBSCRIPTION_CATEGORIES)) + ";\n"
             "window.HEARTH_SAMPLE=" + json.dumps(sample) + ";")
     return ("<style>\n" + read("style.css") + "\n</style>\n" + read("shell.html") + "\n"
-            + script(data) + "\n" + "\n".join(script(read(f)) for f in ["engine.js", "csv.js", "content.js", "app.js"]))
+            + script(data) + "\n" + "\n".join(script(read(f)) for f in ["engine.js", "csv.js", "content.js", "insights.js"])
+            + "\n" + script(ui()))
+
+
+def ui():
+    """The UI modules in src/ui/ (numbered for order), wrapped in one private scope."""
+    parts = sorted((APP / "src" / "ui").glob("*.js"))
+    return ("(function () {\n'use strict';\n"
+            + "\n".join(f"/* ---- {p.name} ---- */\n" + p.read_text() for p in parts) + "\n})();")
 
 
 def main():

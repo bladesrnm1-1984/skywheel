@@ -2,7 +2,10 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const FILE = 'file://' + path.resolve(__dirname, '..', 'dist', 'hearth.html');
-const TABS = ['home', 'subs', 'debt', 'bills', 'unusual', 'more'];
+const TABS = ['home', 'spending', 'bills', 'goals', 'more'];
+// Every screen: [tab, sub-tab]
+const SCREENS = [['home'], ['spending', 'overview'], ['spending', 'budgets'], ['spending', 'transactions'], ['spending', 'unusual'],
+  ['bills', 'calendar'], ['bills', 'subs'], ['bills', 'compare'], ['goals', 'savings'], ['goals', 'debt'], ['goals', 'networth'], ['more']];
 
 let browser;
 async function getBrowser() { return browser || (browser = await chromium.launch()); }
@@ -37,7 +40,7 @@ async function overflow(page, width = 390) {
     const bad = [];
     if (document.documentElement.scrollWidth > w + 1) bad.push('document ' + document.documentElement.scrollWidth);
     document.querySelectorAll('main *, .sheet *').forEach(el => {
-      if (el.closest('.chips') || el.closest('[hidden]')) return;
+      if (el.closest('.chips') || el.closest('.strip') || el.closest('[hidden]')) return; // designed side-scrollers
       const r = el.getBoundingClientRect();
       if (r.width && r.right > w + 1) bad.push(el.tagName + '.' + el.className + ' right=' + Math.round(r.right) + ' "' + (el.textContent || '').slice(0, 30) + '"');
     });
@@ -52,4 +55,4 @@ async function badText(page) {
   });
 }
 
-module.exports = { FILE, TABS, open, importCSV, tab, state, overflow, badText, closeBrowser };
+module.exports = { FILE, TABS, SCREENS, open, importCSV, tab, state, overflow, badText, closeBrowser };

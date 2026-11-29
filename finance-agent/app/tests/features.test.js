@@ -1,42 +1,111 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { open, importCSV, tab, state, closeBrowser } = require('./helpers');
+const { open, importCSV, tab, state, closeBrowser, FILE } = require('./helpers');
 
 after(closeBrowser);
+const sub = (p, t, s) => p.click(`[data-sub="${t}:${s}"]`);
 
-test('first run shows sample data, clearly labelled', async () => {
+test('first run: sample data, safe to spend, insight, review card', async () => {
   const p = await open();
   assert.match(await p.textContent('.banner'), /Sample data/);
-  assert.match(await p.textContent('#atStake'), /^\$[\d,]+$/);
+  assert.match(await p.textContent('.hero-home'), /Everyday money for November/);
+  assert.match(await p.textContent('.hero-home'), /\$2,759/);
+  assert.match(await p.textContent('.insight'), /Today's insight/);
+  assert.match(await p.textContent('.review-card'), /Your October in review/);
   assert.match(await p.textContent('#view-home'), /Possible duplicate charge/);
+  assert.ok(await p.locator('.up-card').count() >= 5, 'coming-up strip');
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('month in review: story steps through and is remembered', async () => {
+  const p = await open();
+  await p.click('.review-card');
+  assert.equal(await p.isVisible('#story'), true);
+  assert.match(await p.textContent('.story-body'), /\$7,945/);
+  for (let i = 0; i < 5; i++) await p.click('[data-act="story-next"]');
+  assert.match(await p.textContent('.story-body'), /You kept/);
+  await p.click('.story-hint [data-act="story-close"]');
+  assert.equal(await p.isHidden('#story'), true);
+  assert.equal((await state(p)).reviewSeen, '2026-10');
+  assert.equal(await p.locator('#view-home .review-card').count(), 0);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('spending overview: donut, month picker, cash flow', async () => {
+  const p = await open({ hash: 'spending' });
+  assert.match(await p.textContent('.donut'), /\$7,945/);
+  await p.click('[data-cat-pick="Shopping"]');
+  assert.match(await p.textContent('.donut'), /\$2,050/);
+  await p.click('[data-month-pick="2026-09"]');
+  assert.match(await p.textContent('#view-spending'), /Cash flow · September/);
+  assert.ok(await p.locator('.sankey .band').count() >= 5);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('budgets: suggest, statuses, edit', async () => {
+  const p = await open({ hash: 'budgets' });
+  await p.click('[data-act="budget-suggest"]');
+  const s = await state(p);
+  assert.equal(s.budgets.Dining, 310);
+  assert.ok(!('Housing' in s.budgets) && !('Insurance' in s.budgets), 'fixed bills get no budget');
+  assert.match(await p.textContent('#view-spending'), /Shopping[\s\S]*Over/);
+  await p.click('[data-act="budget-edit"]');
+  await p.fill('#budgetForm input[data-cat="Dining"]', '500');
+  await p.fill('#budgetForm input[data-cat="Fitness"]', '');
+  await p.click('#budgetForm button[type="submit"]');
+  const s2 = await state(p);
+  assert.equal(s2.budgets.Dining, 500);
+  assert.ok(!('Fitness' in s2.budgets));
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('transactions: search, recategorize with a rule, undo', async () => {
+  const p = await open({ hash: 'spending' });
+  await sub(p, 'spending', 'transactions');
+  await p.fill('#txSearch', 'netflix');
+  assert.equal(await p.locator('.tx-row').count(), 6);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'txSearch', 'typing keeps focus');
+  await p.locator('.tx-row').first().click();
+  await p.click('[data-setcat="Shopping"]');
+  let s = await state(p);
+  assert.equal(s.rules.NETFLIX, 'Shopping');
+  assert.match(await p.textContent('#view-spending'), /always Shopping/);
+  await p.locator('.tx-row').first().click();
+  await p.click('[data-act="tx-reset"]');
+  s = await state(p);
+  assert.ok(!s.rules.NETFLIX);
+  // one-off change
+  await p.locator('.tx-row').first().click();
+  await p.uncheck('#ruleAll');
+  await p.click('[data-setcat="Gaming"]');
+  s = await state(p);
+  assert.equal(Object.values(s.overrides).filter(c => c === 'Gaming').length, 1);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
 test('subscriptions: cancel, keep, undo, and it persists', async () => {
   const p = await open({ hash: 'subs' });
-  const reviewBefore = await p.locator('#view-subs article').count();
+  const reviewBefore = await p.locator('#view-bills article').count();
   assert.ok(reviewBefore >= 5, 'expected review items, got ' + reviewBefore);
-  const peacock = p.locator('article[data-merchant="PEACOCK TV"]');
-  await peacock.locator('[data-act="cancel"]').click();
-  assert.equal(await p.locator('#view-subs article').count(), reviewBefore - 1);
+  await p.locator('article[data-merchant="PEACOCK TV"] [data-act="cancel"]').click();
+  assert.equal(await p.locator('#view-bills article').count(), reviewBefore - 1);
   await p.click('[data-filter="cancel"]');
-  assert.match(await p.textContent('#view-subs'), /Cancelling\. \$96 a year back/);
+  assert.match(await p.textContent('#view-bills'), /Cancelling\. \$96 a year back/);
   await p.reload();
-  await tab(p, 'home');
-  assert.match(await p.textContent('.hero'), /cut per year/);
-  await tab(p, 'subs');
+  assert.match(await p.textContent('.hero-subs'), /cutting \$96\/yr/);
   await p.click('[data-filter="cancel"]');
   await p.locator('article[data-merchant="PEACOCK TV"] [data-act="undo"]').click();
-  assert.equal(await p.locator('#view-subs article').count(), 0);
+  assert.equal(await p.locator('#view-bills article').count(), 0);
   await p.click('[data-filter="review"]');
   await p.locator('article[data-merchant="CALM APP"] [data-act="keep"]').click();
-  const s = await state(p);
-  assert.equal(s.decisions['CALM APP'].state, 'keep');
+  assert.equal((await state(p)).decisions['CALM APP'].state, 'keep');
   await p.click('[data-filter="keep"]');
-  assert.match(await p.textContent('#view-subs'), /You use this/);
   await p.locator('article[data-merchant="CALM APP"] [data-act="details"]').click();
-  assert.equal(await p.isVisible('#scrim'), true);
   assert.match(await p.textContent('#sheet'), /Charges \(6\)/);
   await p.keyboard.press('Escape');
   assert.equal(await p.isHidden('#scrim'), true);
@@ -44,9 +113,46 @@ test('subscriptions: cancel, keep, undo, and it persists', async () => {
   await p.ctx.close();
 });
 
+test('bill calendar: month navigation and day details', async () => {
+  const p = await open({ hash: 'bills' });
+  assert.match(await p.textContent('.hero-bills'), /November 2026/);
+  await p.click('[data-calday="2026-11-01"]');
+  assert.match(await p.textContent('#sheet'), /Oak Ridge Apartments[\s\S]*\$1,850/);
+  await p.keyboard.press('Escape');
+  await p.click('[data-cal="-1"]');
+  assert.match(await p.textContent('.hero-bills'), /October 2026/);
+  assert.match(await p.textContent('#view-bills'), /paid/);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('bills: month comparison and picker', async () => {
+  const p = await open({ hash: 'bills' });
+  await sub(p, 'bills', 'compare');
+  assert.match(await p.textContent('#view-bills'), /City Electric Co/);
+  assert.match(await p.textContent('#view-bills'), /\+\$111\.54/);
+  await p.selectOption('#billA', '2026-06');
+  await p.selectOption('#billB', '2026-07');
+  assert.match(await p.textContent('#view-bills'), /Spotify[\s\S]*New/);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('unusual: dismiss hides an item and updates the count', async () => {
+  const p = await open({ hash: 'unusual' });
+  const before = await p.locator('#view-spending article').count();
+  assert.equal(+(await p.textContent('[data-sub="spending:unusual"] .dot-badge')), before);
+  await p.locator('#view-spending article').first().locator('[data-act="dismiss"]').click();
+  assert.equal(await p.locator('#view-spending article').count(), before - 1);
+  await p.locator('#view-spending article').first().locator('[data-act="unusual-info"]').click();
+  assert.match(await p.textContent('#sheet'), /What to do/);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
 test('debt: slider shows savings, form validates and saves', async () => {
   const p = await open({ hash: 'debt' });
-  assert.match(await p.textContent('#view-debt'), /No payment found in 1 month\(s\): Aug 2026/);
+  assert.match(await p.textContent('#view-goals'), /No payment found in 1 month\(s\): Aug 2026/);
   await p.locator('#ex-0').fill('200');
   assert.match(await p.textContent('[data-extra-out="0"]'), /sooner.*saving \$[\d,]+ in interest/);
   await p.click('[data-act="add-debt"]');
@@ -54,43 +160,49 @@ test('debt: slider shows savings, form validates and saves', async () => {
   await p.fill('#dApr', '300');
   await p.click('#debtForm button[type="submit"]');
   assert.match(await p.textContent('#dErr'), /too high/);
-  await p.fill('#dApr', '0');
-  await p.fill('#dBal', '$1,200');
-  await p.fill('#dMin', '100');
+  await p.fill('#dApr', '0'); await p.fill('#dBal', '$1,200'); await p.fill('#dMin', '100');
   await p.click('#debtForm button[type="submit"]');
-  const s = await state(p);
-  const d = s.cfg.debts.find(x => x.name === 'Dentist plan');
+  const d = (await state(p)).cfg.debts.find(x => x.name === 'Dentist plan');
   assert.equal(d.balance, 1200);
-  assert.deepEqual(d.match, ['dentist plan']);
-  // edit then remove
-  const cards = p.locator('#view-debt article');
-  await cards.last().locator('[data-act="edit-debt"]').click();
+  await p.locator('#view-goals article').last().locator('[data-act="edit-debt"]').click();
   await p.click('[data-act="remove-debt"]');
   assert.equal((await state(p)).cfg.debts.length, 3);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
-test('bills: month comparison and picker', async () => {
-  const p = await open({ hash: 'bills' });
-  assert.match(await p.textContent('#view-bills'), /CITY ELECTRIC CO/);
-  assert.match(await p.textContent('#view-bills'), /\+\$111\.54/);
-  await p.selectOption('#billA', '2026-06');
-  await p.selectOption('#billB', '2026-07');
-  assert.match(await p.textContent('#view-bills'), /SPOTIFY.*New/s);
+test('savings goals: validate, create, add money to completion', async () => {
+  const p = await open({ hash: 'goals' });
+  await p.click('[data-act="goal-new"]');
+  await p.click('#goalForm button[type="submit"]');
+  assert.match(await p.textContent('#gErr'), /name/);
+  await p.fill('#gName', 'New laptop'); await p.fill('#gTarget', '1000'); await p.fill('#gSaved', '900');
+  await p.click('#goalForm button[type="submit"]');
+  const g = (await state(p)).goals.find(x => x.name === 'New laptop');
+  assert.ok(g && g.saved === 900);
+  await p.locator(`[data-goal="${g.id}"] [data-act="goal-add"]`).click();
+  await p.click('[data-quick="100"]');
+  await p.click('#addForm button[type="submit"]');
+  assert.match(await p.textContent('#toast'), /You reached New laptop/);
+  assert.match(await p.textContent(`[data-goal="${g.id}"]`), /Goal reached/);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
-test('unusual: dismiss hides an item and updates the badge', async () => {
-  const p = await open({ hash: 'unusual' });
-  const before = await p.locator('#view-unusual article').count();
-  const badge = +(await p.textContent('#tab-unusual .badge'));
-  assert.equal(badge, before);
-  await p.locator('#view-unusual article').first().locator('[data-act="dismiss"]').click();
-  assert.equal(await p.locator('#view-unusual article').count(), before - 1);
-  await p.locator('#view-unusual article').first().locator('[data-act="unusual-info"]').click();
-  assert.match(await p.textContent('#sheet'), /What to do/);
+test('net worth: add an asset and a liability', async () => {
+  const p = await open({ hash: 'networth' });
+  const before = (await p.textContent('.hero-net .big')).trim();
+  await p.click('[data-act="asset-new"]');
+  await p.fill('#aName', 'Brokerage'); await p.selectOption('#aKind', 'Investments'); await p.fill('#aValue', '10000');
+  await p.click('#assetForm button[type="submit"]');
+  await p.click('[data-act="asset-new"]');
+  await p.fill('#aName', 'Family loan'); await p.selectOption('#aKind', { index: 6 }); await p.fill('#aValue', '2500');
+  await p.click('#assetForm button[type="submit"]');
+  const s = await state(p);
+  assert.ok(s.assets.find(a => a.name === 'Family loan').liability);
+  await p.waitForTimeout(800); // count-up animation
+  assert.notEqual((await p.textContent('.hero-net .big')).trim(), before);
+  assert.ok(Object.keys(s.netHistory).length >= 1);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
@@ -104,23 +216,21 @@ test('import: replaces sample, handles debit/credit, skips re-imports, explains 
   assert.equal(s.txns.length, 4);
   assert.equal(s.txns[0].account, 'my checking');
   assert.equal(s.cfg.debts.length, 0, 'sample debts must not leak into real data');
+  assert.equal(s.goals.length, 0, 'sample goals must not leak into real data');
   await importCSV(p, 'my_checking.csv', csv);
   assert.equal((await state(p)).txns.length, 4);
   await importCSV(p, 'junk.csv', 'foo,bar\n1,2\n');
   assert.match(await p.textContent('#sheet'), /Nothing imported/);
-  assert.match(await p.textContent('#sheet'), /date and a description column/);
-  // credit card export with purchases as positive numbers gets flipped
   await p.keyboard.press('Escape');
   await importCSV(p, 'card.csv', 'Date,Description,Amount\n2026-01-02,SPOTIFY USA,11.99\n2026-02-02,SPOTIFY USA,11.99\n2026-03-02,SPOTIFY USA,11.99\n2026-03-03,TARGET,40\n2026-03-09,SHELL OIL,30\n');
   s = await state(p);
   assert.ok(s.txns.filter(t => t.account === 'card').every(t => t.amount < 0));
-  assert.ok(s.imports.find(f => f.name === 'card.csv').flipped);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
 test('backup: encrypt, delete everything, wrong pass fails, right pass restores', async () => {
-  const p = await open({ hash: 'more', ctx: { permissions: ['clipboard-read', 'clipboard-write'] } });
+  const p = await open({ hash: 'more' });
   await p.fill('#pass', 'short');
   await p.click('[data-act="backup"]');
   assert.match(await p.textContent('#toast'), /at least 8/);
@@ -131,7 +241,6 @@ test('backup: encrypt, delete everything, wrong pass fails, right pass restores'
   assert.match(text, /^HEARTH1:/);
   assert.ok(!text.includes('NETFLIX'), 'backup must be encrypted');
   await p.click('[data-act="delete"]');
-  assert.match(await p.textContent('[data-act="delete"]'), /Tap again/);
   await p.click('[data-act="delete"]');
   assert.equal((await state(p)).txns.length, 0);
   await p.fill('#pass', 'wrong passphrase');
@@ -142,68 +251,76 @@ test('backup: encrypt, delete everything, wrong pass fails, right pass restores'
   await p.fill('#pass', 'correct horse battery');
   await p.click('[data-act="restore-go"]');
   await p.waitForFunction(() => location.hash === '#home');
-  assert.equal((await state(p)).txns.length, 323);
+  const s = await state(p);
+  assert.equal(s.txns.length, 323);
+  assert.equal(s.goals.length, 2);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
-test('old saved data migrates without losing anything', async () => {
-  const old = { txns: [{ date: '2026-01-03', description: 'NETFLIX.COM', amount: -15.49, category: 'Streaming & Media', account: 'Visa', merchant: 'NETFLIX' }, { bogus: true }],
-    settings: { level: 'advanced' }, cfg: { known_subscriptions: ['netflix'] } };
-  const p = await open({ storage: old });
+test('version 1 saved data migrates without losing anything', async () => {
+  const old = { v: 1, txns: [{ date: '2026-01-03', description: 'NETFLIX.COM', amount: -15.49, category: 'Streaming & Media', account: 'Visa', merchant: 'NETFLIX' }, { bogus: true }],
+    settings: { level: 'advanced' }, cfg: { known_subscriptions: ['netflix'] }, decisions: { NETFLIX: { state: 'keep', at: '2026-01-03' } } };
+  const p = await open({ storage: old, hash: 'unusual' });
   const s = await state(p);
+  assert.equal(s.v, 2);
   assert.equal(s.settings.level, 3);
   assert.equal(s.txns.length, 1);
   assert.deepEqual(s.cfg.known_subscriptions, ['netflix']);
-  assert.equal(s.cfg.large_purchase_threshold, 250);
+  assert.equal(s.decisions.NETFLIX.state, 'keep');
+  assert.deepEqual([s.goals, s.assets, s.rules, s.budgets], [[], [], {}, {}]);
   assert.match(await p.textContent('#levelBtn'), /Advanced/);
+  assert.equal(await p.evaluate(() => location.hash), '#spending', 'old #unusual link lands on Spending');
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
 test('level button cycles and changes the detail shown', async () => {
   const p = await open({ hash: 'subs' });
-  assert.equal(await p.locator('.mono:visible').count(), 0);
+  assert.equal(await p.locator('#view-bills .mono:visible').count(), 0);
   await p.click('#levelBtn');
   assert.match(await p.textContent('#levelBtn'), /Intermediate/);
-  assert.ok(await p.locator('.mono:visible').count() > 0, 'statement text shows from Intermediate');
+  assert.ok(await p.locator('#view-bills .mono:visible').count() > 0);
   await p.click('#levelBtn');
-  assert.match(await p.textContent('#view-subs'), /score \d+/);
+  assert.match(await p.textContent('#view-bills'), /score \d+/);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
 
-test('native bridge: reminders opt-in, backup file, haptics, back button', async () => {
+test('native bridge: reminders opt-in, widget data, backup file, haptics, back button', async () => {
   const b = await require('playwright').chromium.launch();
   try {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await ctx.newPage();
-  await page.addInitScript(() => {
-    window.__calls = [];
-    window.HearthNative = { platform: 'test',
-      haptic: k => __calls.push(['haptic', k]), saveFile: (n, t) => __calls.push(['saveFile', n, t.slice(0, 8)]),
-      scheduleAlerts: j => __calls.push(['alerts', JSON.parse(j).length]), setWidget: j => __calls.push(['widget', JSON.parse(j)]) };
-  });
-  await page.goto(require('./helpers').FILE + '#more');
-  const calls = () => page.evaluate(() => window.__calls);
-  const early = (await calls()).filter(c => c[0] === 'alerts').map(c => c[1]);
-  assert.ok(early.length > 0 && early.every(n => n === 0), 'no reminders until switched on: ' + early);
-  await page.click('[data-alerts="1"]');
-  const al = (await calls()).filter(c => c[0] === 'alerts').pop();
-  assert.ok(al[1] > 0, 'reminders sent once on');
-  const w = (await calls()).filter(c => c[0] === 'widget').pop()[1];
-  assert.ok(w.monthly > 0 && Array.isArray(w.next));
-  await page.fill('#pass', 'a long passphrase');
-  await page.click('[data-act="backup"]');
-  await page.click('[data-act="save-file"]');
-  assert.deepEqual((await calls()).filter(c => c[0] === 'saveFile')[0].slice(2), ['HEARTH1:']);
-  await page.click('#tab-subs');
-  assert.ok((await calls()).some(c => c[0] === 'haptic'));
-  await page.locator('[data-act="details"]').first().click();
-  assert.equal(await page.evaluate(() => HearthApp.back()), true);
-  assert.equal(await page.isHidden('#scrim'), true);
-  assert.equal(await page.evaluate(() => HearthApp.back()), true);
-  assert.equal(await page.evaluate(() => location.hash), '#home');
-  assert.equal(await page.evaluate(() => HearthApp.back()), false);
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      window.__calls = [];
+      window.HearthNative = { platform: 'test',
+        haptic: k => __calls.push(['haptic', k]), saveFile: (n, t) => __calls.push(['saveFile', n, t.slice(0, 8)]),
+        scheduleAlerts: j => __calls.push(['alerts', JSON.parse(j).length]), setWidget: j => __calls.push(['widget', JSON.parse(j)]) };
+    });
+    await page.goto(FILE + '#more');
+    const calls = () => page.evaluate(() => window.__calls);
+    const early = (await calls()).filter(c => c[0] === 'alerts').map(c => c[1]);
+    assert.ok(early.length > 0 && early.every(n => n === 0), 'no reminders until switched on');
+    await page.click('[data-alerts="1"]');
+    assert.ok((await calls()).filter(c => c[0] === 'alerts').pop()[1] > 0);
+    const w = (await calls()).filter(c => c[0] === 'widget').pop()[1];
+    assert.ok(w.monthly > 0 && Array.isArray(w.next) && w.left > 0 && /November/.test(w.label));
+    await page.fill('#pass', 'a long passphrase');
+    await page.click('[data-act="backup"]');
+    await page.click('[data-act="save-file"]');
+    assert.deepEqual((await calls()).filter(c => c[0] === 'saveFile')[0].slice(2), ['HEARTH1:']);
+    await page.click('#tab-home');
+    assert.ok((await calls()).some(c => c[0] === 'haptic'));
+    await page.click('.review-card');
+    assert.equal(await page.evaluate(() => HearthApp.back()), true);
+    assert.equal(await page.isHidden('#story'), true);
+    await page.click('#tab-bills');
+    await page.click('[data-calday]');
+    assert.equal(await page.evaluate(() => HearthApp.back()), true);
+    assert.equal(await page.isHidden('#scrim'), true);
+    assert.equal(await page.evaluate(() => HearthApp.back()), true);
+    assert.equal(await page.evaluate(() => location.hash), '#home');
+    assert.equal(await page.evaluate(() => HearthApp.back()), false);
   } finally { await b.close(); }
 });

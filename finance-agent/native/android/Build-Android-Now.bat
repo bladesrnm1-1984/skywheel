@@ -1,15 +1,34 @@
 @echo off
-rem Builds the Play Store bundle for Hearth. Run from this folder on your PC.
-rem Needs: Android Studio (for the SDK), and keystore.properties pointing at your Hearth upload key.
+rem Builds the Play Store bundle for Hearth. Double-click it, or run it from this folder.
+rem Needs: Android Studio installed, and keystore.properties (run Make-Upload-Key.bat once first).
+setlocal
 cd /d "%~dp0"
-if not exist keystore.properties (
-  echo keystore.properties is missing. See BUILD-NOTE.md, "Android signing", to create your upload key.
-  pause
-  exit /b 1
+
+rem Use Android Studio's built-in Java if JAVA_HOME isn't set.
+if not defined JAVA_HOME if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
+if not defined JAVA_HOME (
+  echo Could not find Java. Install Android Studio from developer.android.com/studio, then run this again.
+  pause & exit /b 1
 )
-call gradlew.bat clean bundleRelease
-if errorlevel 1 ( echo Build failed. & pause & exit /b 1 )
+
+rem Point Gradle at the Android SDK that Android Studio installed.
+if not exist local.properties if exist "%LOCALAPPDATA%\Android\Sdk" (
+  powershell -NoProfile -Command "$p = ($env:LOCALAPPDATA + '\Android\Sdk') -replace '\\','\\'; Set-Content -Encoding ascii local.properties ('sdk.dir=' + $p)"
+)
+if not exist local.properties (
+  echo Could not find the Android SDK. Open this folder once in Android Studio so it can install it, then run this again.
+  pause & exit /b 1
+)
+
+if not exist keystore.properties (
+  echo keystore.properties is missing. Run Make-Upload-Key.bat first.
+  pause & exit /b 1
+)
+
+call gradlew.bat bundleRelease
+if errorlevel 1 ( echo. & echo Build failed. Copy the red error text above and send it to Claude. & pause & exit /b 1 )
 echo.
-echo Done: app\build\outputs\bundle\release\app-release.aab
-echo Upload that file in Play Console. Remember to bump versionCode in app\build.gradle next time.
+echo Done: %~dp0app\build\outputs\bundle\release\app-release.aab
+echo Upload that file in Play Console. Bump versionCode in app\build.gradle before the next release.
+explorer "%~dp0app\build\outputs\bundle\release"
 pause

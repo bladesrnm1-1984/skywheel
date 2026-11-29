@@ -1,5 +1,8 @@
 # Household Finance Agent
 
+> **Hearth app:** the same analysis also ships as an on-device app for the web, iPhone/iPad and Android in
+> `app/` and `native/`. Nothing leaves the device. See [BUILD-NOTE.md](BUILD-NOTE.md).
+
 An AI agent that reviews your bank and credit-card transactions and tells you:
 
 - **Forgotten subscriptions**: recurring charges you may not remember, price increases, overlapping

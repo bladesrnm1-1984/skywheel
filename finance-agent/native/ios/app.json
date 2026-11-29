@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Hearth",
+    "slug": "hearth",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#130f22",
+    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#130f22" },
+    "ios": {
+      "bundleIdentifier": "com.bladesrnm1.hearth",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"] }
+        ]
+      }
+    },
+    "plugins": [
+      ["expo-notifications", { "color": "#e8436f" }]
+    ]
+  }
+}

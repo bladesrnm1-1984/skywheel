@@ -1,0 +1,1703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<title>Hearth</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Find forgotten subscriptions, track debt, compare bills and spot unusual spending. On your device.">
+</head>
+<body>
+<style>
+/* Hearth: phone-first single page. Layout: sticky top bar, one scrolling view per tab, bottom tab bar.
+   Palette: plum-ink ground, ember (amber->rose) for "money at stake", mint for money kept, sky for info. */
+:root {
+  --bg: #f6f4fb; --surface: #ffffff; --surface-2: #efebf7; --line: #ddd6ea;
+  --ink: #1f1833; --mute: #625a78; --faint: #8b84a0;
+  --ember-1: #f59e0b; --ember-2: #e8436f; --ember-ink: #b4325a;
+  --mint: #0f9d6b; --mint-soft: #d9f5ea; --sky: #2f6fdf; --sky-soft: #e2ebfc;
+  --warn: #b45309; --warn-soft: #fdecd3; --bad: #c62a4b; --bad-soft: #fbe0e6;
+  --bar-in: #2f6fdf; --bar-out: #e8436f;
+  --shadow: 0 1px 2px rgba(31,24,51,.06), 0 6px 20px rgba(31,24,51,.06);
+  --f-display: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+  --r: 16px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #130f22; --surface: #1d1731; --surface-2: #261f3d; --line: #342b52;
+    --ink: #f1edfb; --mute: #ada4c6; --faint: #8178a0;
+    --ember-1: #fbb33b; --ember-2: #ff5c8a; --ember-ink: #ff8fae;
+    --mint: #3ddc97; --mint-soft: #123a2c; --sky: #7aa7ff; --sky-soft: #1b2a4d;
+    --warn: #fbbf5a; --warn-soft: #3a2a12; --bad: #ff7090; --bad-soft: #3d1626;
+    --bar-in: #7aa7ff; --bar-out: #ff5c8a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #130f22; --surface: #1d1731; --surface-2: #261f3d; --line: #342b52;
+  --ink: #f1edfb; --mute: #ada4c6; --faint: #8178a0;
+  --ember-1: #fbb33b; --ember-2: #ff5c8a; --ember-ink: #ff8fae;
+  --mint: #3ddc97; --mint-soft: #123a2c; --sky: #7aa7ff; --sky-soft: #1b2a4d;
+  --warn: #fbbf5a; --warn-soft: #3a2a12; --bad: #ff7090; --bad-soft: #3d1626;
+  --bar-in: #7aa7ff; --bar-out: #ff5c8a;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 8px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.mute { color: var(--mute); }
+.small { font-size: .85rem; }
+.mono { font-family: var(--f-mono); font-size: .78rem; color: var(--faint); overflow-wrap: anywhere; }
+.wrap { overflow-wrap: anywhere; min-width: 0; }
+
+/* Levels: .l2 shows from Intermediate, .l3 only in Advanced; .l1only only in Beginner. */
+body.lvl-1 .l2, body.lvl-1 .l3, body.lvl-2 .l3 { display: none !important; }
+body:not(.lvl-1) .l1only { display: none !important; }
+
+/* ---------- top bar ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.topbar-in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: 800; font-size: 1.15rem; letter-spacing: -.01em; }
+.brand svg { width: 26px; height: 26px; }
+.topbar .spacer { flex: 1; }
+.chip-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: .85rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; }
+.chip-btn svg { width: 16px; height: 16px; }
+
+/* ---------- views ---------- */
+main { max-width: 760px; margin: 0 auto; padding-block: 14px 120px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.view { display: grid; gap: 14px; }
+.view[hidden] { display: none !important; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card.flat { box-shadow: none; }
+.stack { display: grid; gap: 10px; }
+.row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.row.between { justify-content: space-between; }
+.row.wrapit { flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .grid2.collapse { grid-template-columns: 1fr; } }
+
+/* sample banner */
+.banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--sky-soft); color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--sky) 35%, transparent); border-radius: 14px; padding: 10px 12px; font-size: .9rem; }
+.banner b { color: var(--sky); }
+.banner .grow { flex: 1 1 200px; min-width: 0; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; border-radius: 22px; padding: 20px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, #ff6b8b 0%, transparent 55%), linear-gradient(135deg, #3a1f6e 0%, #6b2a7a 45%, #c2410c 100%); }
+.hero .eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: .72rem; font-weight: 700; opacity: .85; }
+.hero .big { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.3rem, 9vw, 3.3rem); line-height: 1; margin: 6px 0 4px; letter-spacing: -.02em; }
+.hero .sub { opacity: .92; max-width: 34ch; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.ring { width: 112px; height: 112px; }
+.ring text { fill: #fff; font-family: var(--f-display); font-weight: 800; }
+.hero-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.hero-stat { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 6px 10px; font-size: .82rem; }
+.hero-stat b { font-family: var(--f-display); font-size: 1rem; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .ring .arc { transition: stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1); }
+  .card, .action { animation: rise 380ms cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+
+/* ---------- actions ---------- */
+.action { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.action:active { transform: scale(.99); }
+.ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+.ico svg { width: 22px; height: 22px; }
+.ico.ember { background: linear-gradient(135deg, var(--ember-1), var(--ember-2)); color: #fff; }
+.ico.mint { background: var(--mint-soft); color: var(--mint); }
+.ico.sky { background: var(--sky-soft); color: var(--sky); }
+.ico.bad { background: var(--bad-soft); color: var(--bad); }
+.ico.warn { background: var(--warn-soft); color: var(--warn); }
+.amount { font-family: var(--f-display); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount.ember { color: var(--ember-ink); }
+.amount.mint { color: var(--mint); }
+
+/* ---------- pills & chips ---------- */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.pill.review { background: var(--bad-soft); color: var(--bad); }
+.pill.check { background: var(--warn-soft); color: var(--warn); }
+.pill.ok { background: var(--mint-soft); color: var(--mint); }
+.pill.info { background: var(--sky-soft); color: var(--sky); }
+.pill.muted { background: var(--surface-2); color: var(--mute); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px; font-weight: 600; font-size: .86rem; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* ---------- subscription card ---------- */
+.sub { display: grid; gap: 10px; }
+.sub-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.avatar { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; color: #fff; font-size: 1.05rem; }
+.reasons { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.reasons li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; font-size: .9rem; }
+.reasons li svg { width: 16px; height: 16px; margin-top: 3px; color: var(--ember-ink); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 14px; font-weight: 650; font-size: .9rem; min-height: 40px; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.ember { background: linear-gradient(135deg, var(--ember-1), var(--ember-2)); color: #fff; border: 0; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: default; }
+.state-note { font-size: .85rem; font-weight: 600; }
+.state-note.keep { color: var(--mint); }
+.state-note.cancel { color: var(--ember-ink); }
+
+/* ---------- charts ---------- */
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--mute); font-size: 11px; font-family: var(--f-body); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .82rem; color: var(--mute); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.cat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.cat-bar { grid-column: 1 / -1; height: 8px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.cat-bar > span { display: block; height: 100%; border-radius: 6px; }
+
+/* ---------- debt ---------- */
+.slider-wrap { display: grid; gap: 6px; }
+input[type="range"] { width: 100%; accent-color: var(--ember-2); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kpi { background: var(--surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
+.kpi b { display: block; font-family: var(--f-display); font-size: 1.1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi span { font-size: .75rem; color: var(--mute); }
+.month-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.mdot { display: grid; justify-items: center; gap: 2px; font-size: .7rem; color: var(--mute); }
+.mdot i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; }
+.mdot i.paid { background: var(--mint-soft); color: var(--mint); }
+.mdot i.miss { background: var(--bad-soft); color: var(--bad); }
+.mdot i.under { background: var(--warn-soft); color: var(--warn); }
+.mdot svg { width: 13px; height: 13px; }
+
+/* ---------- bills compare ---------- */
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.cmp:first-child { border-top: 0; }
+.cmp-bars { grid-column: 1 / -1; display: grid; gap: 3px; }
+.cmp-bars span { height: 6px; border-radius: 4px; display: block; min-width: 2px; }
+.delta-up { color: var(--bad); font-weight: 700; }
+.delta-down { color: var(--mint); font-weight: 700; }
+
+/* ---------- forms ---------- */
+label.field { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--mute); min-width: 0; }
+.field input, .field select, textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 10px 12px; font-size: 1rem; color: var(--ink); min-width: 0; }
+textarea { min-height: 90px; font-family: var(--f-mono); font-size: .8rem; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 6px; font-weight: 650; font-size: .86rem; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); }
+.drop { border: 2px dashed var(--line); border-radius: var(--r); padding: 22px 16px; text-align: center; display: grid; gap: 10px; justify-items: center; background: var(--surface); }
+.drop.over { border-color: var(--sky); background: var(--sky-soft); }
+.drop svg { width: 38px; height: 38px; color: var(--sky); }
+.list { display: grid; gap: 0; }
+.list > * { padding: 10px 0; border-top: 1px solid var(--line); }
+.list > *:first-child { border-top: 0; }
+.tx { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+
+/* ---------- bottom nav ---------- */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabbar-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tab { border: 0; background: transparent; display: grid; justify-items: center; gap: 2px; padding: 8px 2px 9px; font-size: .68rem; font-weight: 650; color: var(--faint); position: relative; }
+.tab svg { width: 23px; height: 23px; }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--ember-1), var(--ember-2)); }
+.tab .badge { position: absolute; top: 4px; left: 54%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--ember-2); color: #fff; font-size: .62rem; display: grid; place-items: center; }
+
+/* ---------- sheet ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(10,6,20,.5); z-index: 40; display: grid; align-items: end; justify-items: center; }
+.scrim[hidden] { display: none !important; }
+.sheet { background: var(--bg); width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 0; }
+.sheet .sheet-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.sheet h4 { margin: 4px 0 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+.sheet p + p { margin-top: 8px; }
+.sheet ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg);
+  padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: .9rem; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+.toast[hidden] { display: none !important; }
+.empty { text-align: center; padding: 24px 12px; display: grid; gap: 8px; justify-items: center; color: var(--mute); }
+.empty svg { width: 42px; height: 42px; color: var(--mint); }
+a { color: var(--sky); }
+.src li { overflow-wrap: anywhere; }
+
+</style>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand" aria-label="Hearth">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#e8436f"/></linearGradient></defs><path d="M16 3c1 5 7 7 7 14a7 7 0 0 1-14 0c0-4 2-6 4-8 0 3 1 4 3 5-1-4 0-8 0-11z" fill="url(#fl)"/><rect x="5" y="26" width="22" height="3" rx="1.5" fill="currentColor" opacity=".35"/></svg>
+      Hearth
+    </div>
+    <div class="spacer"></div>
+    <button class="chip-btn" id="levelBtn" type="button" aria-label="Change detail level"></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="view" id="view-home" data-view="home"></section>
+  <section class="view" id="view-subs" data-view="subs" hidden></section>
+  <section class="view" id="view-debt" data-view="debt" hidden></section>
+  <section class="view" id="view-bills" data-view="bills" hidden></section>
+  <section class="view" id="view-unusual" data-view="unusual" hidden></section>
+  <section class="view" id="view-more" data-view="more" hidden></section>
+</main>
+
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabbar-in" role="tablist" id="tabs"></div>
+</nav>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="fileInput" accept=".csv,text/csv,text/plain" multiple hidden>
+<input type="file" id="backupInput" accept=".hearth,.txt,application/octet-stream,text/plain" hidden>
+
+<script>
+window.HEARTH_VERSION="1.0.0";
+window.HEARTH_KEYWORDS={"Streaming & Media": ["netflix", "hulu", "disney", "spotify", "apple music", "youtube premium", "youtube tv", "hbo", "max.com", "peacock", "paramount", "sling", "audible", "siriusxm", "pandora", "crunchyroll", "fubo", "tidal", "kindle unlimited"], "Software & Cloud": ["adobe", "dropbox", "icloud", "google storage", "google one", "microsoft 365", "office 365", "openai", "chatgpt", "claude.ai", "anthropic", "canva", "grammarly", "1password", "lastpass", "nordvpn", "expressvpn", "github", "notion", "zoom", "calm app", "headspace", "duolingo", "noom"], "Fitness": ["planet fitness", "peloton", "la fitness", "equinox", "anytime fitness", "orangetheory", "strava", "classpass", "ymca", "gym"], "Gaming": ["xbox", "playstation", "nintendo", "steam", "ea play"], "News & Reading": ["nytimes", "new york times", "wsj", "washington post", "medium", "substack", "economist", "patreon"], "Memberships": ["amazon prime", "prime membership", "costco", "sams club", "walmart+", "dashpass", "uber one", "instacart+", "grubhub+", "aaa "], "Debt Payments": ["loan", "mortgage", "student", "navient", "nelnet", "sallie mae", "mohela", "credit card payment", "card payment", "payment thank you", "sofi", "lendingclub", "upstart", "affirm", "klarna", "afterpay", "car payment", "toyota financial", "honda financial", "ford credit", "ally auto", "discover payment", "amex payment", "capital one payment", "chase card", "citi card"], "Utilities": ["electric", "power", "energy", "water", "gas co", "comcast", "xfinity", "verizon", "at&t", "t-mobile", "spectrum", "internet", "pg&e", "con ed", "duke energy", "waste"], "Insurance": ["insurance", "geico", "state farm", "progressive", "allstate", "lemonade", "aetna", "cigna"], "Housing": ["rent", "hoa", "property mgmt", "apartments"], "Groceries": ["grocery", "safeway", "kroger", "trader joe", "whole foods", "aldi", "publix", "heb", "wegmans", "sprouts", "food lion"], "Dining": ["restaurant", "cafe", "coffee", "starbucks", "dunkin", "mcdonald", "chipotle", "pizza", "doordash", "uber eats", "grubhub", "taco", "burger", "sushi", "bar & grill"], "Transport": ["shell", "chevron", "exxon", "bp ", "uber", "lyft", "parking", "toll", "transit", "gas station", "auto repair", "jiffy lube", "tire", "car wash", "dmv"], "Shopping": ["amazon", "target", "walmart", "best buy", "etsy", "ebay", "home depot", "lowes", "ikea"], "Fees & Interest": ["overdraft", "late fee", "interest charge", "finance charge", "annual fee", "service fee", "foreign transaction", "atm fee", "nsf"], "Income": ["payroll", "direct dep", "salary", "paycheck", "deposit from"], "Transfers": ["transfer", "zelle", "venmo", "cash app"]};
+window.HEARTH_SUB_CATS=["Fitness", "Gaming", "Memberships", "News & Reading", "Software & Cloud", "Streaming & Media"];
+window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-01,CHEVRON 0091,-39.68,Visa\n2026-05-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-05-01,TARGET 00012,-16.61,Visa\n2026-05-01,TST* PIZZA PLACE,-15.02,Visa\n2026-05-02,AMAZON PRIME MEMBERSHIP,-139.0,Visa\n2026-05-02,COSTCO WHSE #0123,-48.0,Visa\n2026-05-02,PLANET FITNESS #1123,-24.99,Checking\n2026-05-02,TST* PIZZA PLACE,-45.8,Visa\n2026-05-03,AMAZON MKTPLACE PMTS,-56.53,Visa\n2026-05-03,NETFLIX.COM,-15.49,Visa\n2026-05-03,SAFEWAY #1234,-39.89,Visa\n2026-05-04,SHELL OIL 5744,-46.94,Visa\n2026-05-05,GEICO INSURANCE,-128.5,Checking\n2026-05-05,SAFEWAY #1234,-100.0,Visa\n2026-05-07,DOORDASH*THAI PALACE,-42.76,Visa\n2026-05-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-05-07,SAFEWAY #1234,-43.59,Visa\n2026-05-08,DOORDASH*THAI PALACE,-12.93,Visa\n2026-05-08,HULU 877-8244858 CA,-14.99,Visa\n2026-05-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-05-09,TRADER JOE'S #552,-39.12,Visa\n2026-05-10,SPOTIFY USA,-11.99,Visa\n2026-05-10,TRADER JOE'S #552,-70.71,Visa\n2026-05-11,SAFEWAY #1234,-134.19,Visa\n2026-05-11,TARGET 00012,-62.48,Visa\n2026-05-12,CITY ELECTRIC CO,-95.77,Checking\n2026-05-13,DOORDASH*THAI PALACE,-20.93,Visa\n2026-05-14,DISNEY PLUS,-13.99,Visa\n2026-05-14,STARBUCKS STORE 1123,-22.71,Visa\n2026-05-15,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-15,TRADER JOE'S #552,-92.69,Visa\n2026-05-15,XFINITY INTERNET,-79.99,Checking\n2026-05-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-05-16,TRADER JOE'S #552,-109.17,Visa\n2026-05-17,SAFEWAY #1234,-50.85,Visa\n2026-05-17,SHELL OIL 5744,-44.31,Visa\n2026-05-17,STARBUCKS STORE 1123,-33.66,Visa\n2026-05-17,TARGET 00012,-53.7,Visa\n2026-05-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-05-18,STARBUCKS STORE 1123,-35.0,Visa\n2026-05-19,TARGET 00012,-16.86,Visa\n2026-05-19,TST* PIZZA PLACE,-22.48,Visa\n2026-05-20,SAFEWAY #1234,-81.27,Visa\n2026-05-20,SHELL OIL 5744,-50.88,Visa\n2026-05-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-05-20,TST* PIZZA PLACE,-8.21,Visa\n2026-05-21,STARBUCKS STORE 1123,-31.79,Visa\n2026-05-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-05-23,STARBUCKS STORE 1123,-10.29,Visa\n2026-05-23,TRADER JOE'S #552,-85.44,Visa\n2026-05-24,COSTCO WHSE #0123,-51.95,Visa\n2026-05-24,TST* PIZZA PLACE,-21.19,Visa\n2026-05-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-05-25,SQ *BLUE BOTTLE COFFEE,-35.24,Visa\n2026-05-26,SAFEWAY #1234,-90.92,Visa\n2026-05-29,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-29,SQ *BLUE BOTTLE COFFEE,-39.18,Visa\n2026-05-30,COSTCO WHSE #0123,-135.43,Visa\n2026-05-31,DOORDASH*THAI PALACE,-14.26,Visa\n2026-05-31,TRADER JOE'S #552,-43.46,Visa\n2026-06-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-06-02,PLANET FITNESS #1123,-24.99,Checking\n2026-06-02,SQ *BLUE BOTTLE COFFEE,-44.21,Visa\n2026-06-03,CHIPOTLE 2231,-9.64,Visa\n2026-06-03,NETFLIX.COM,-15.49,Visa\n2026-06-04,AMAZON MKTPLACE PMTS,-58.08,Visa\n2026-06-04,SHELL OIL 5744,-42.08,Visa\n2026-06-05,GEICO INSURANCE,-128.5,Checking\n2026-06-06,AMAZON MKTPLACE PMTS,-74.35,Visa\n2026-06-06,TRADER JOE'S #552,-104.01,Visa\n2026-06-07,COSTCO WHSE #0123,-103.22,Visa\n2026-06-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-06-08,HULU 877-8244858 CA,-14.99,Visa\n2026-06-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-06-09,TST* PIZZA PLACE,-19.69,Visa\n2026-06-10,COSTCO WHSE #0123,-72.15,Visa\n2026-06-10,SPOTIFY USA,-11.99,Visa\n2026-06-12,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-12,CITY ELECTRIC CO,-91.62,Checking\n2026-06-12,DOORDASH*THAI PALACE,-38.61,Visa\n2026-06-13,SAFEWAY #1234,-53.1,Visa\n2026-06-14,DISNEY PLUS,-13.99,Visa\n2026-06-14,TRADER JOE'S #552,-106.64,Visa\n2026-06-15,STARBUCKS STORE 1123,-17.63,Visa\n2026-06-15,XFINITY INTERNET,-79.99,Checking\n2026-06-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-06-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-06-20,COSTCO WHSE #0123,-128.74,Visa\n2026-06-20,DOORDASH*THAI PALACE,-11.76,Visa\n2026-06-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-06-21,SAFEWAY #1234,-105.47,Visa\n2026-06-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-06-22,SAFEWAY #1234,-133.65,Visa\n2026-06-23,TRADER JOE'S #552,-58.06,Visa\n2026-06-25,CHEVRON 0091,-38.47,Visa\n2026-06-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-06-25,STARBUCKS STORE 1123,-20.98,Visa\n2026-06-26,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-26,CHIPOTLE 2231,-27.73,Visa\n2026-06-27,SAFEWAY #1234,-138.43,Visa\n2026-06-27,TARGET 00012,-33.21,Visa\n2026-06-28,DOORDASH*THAI PALACE,-41.68,Visa\n2026-06-28,SAFEWAY #1234,-63.4,Visa\n2026-06-30,SHELL OIL 5744,-53.23,Visa\n2026-06-30,STARBUCKS STORE 1123,-23.86,Visa\n2026-07-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-07-01,SAFEWAY #1234,-42.0,Visa\n2026-07-02,AMAZON MKTPLACE PMTS,-85.17,Visa\n2026-07-02,PLANET FITNESS #1123,-24.99,Checking\n2026-07-03,NETFLIX.COM,-15.49,Visa\n2026-07-03,STARBUCKS STORE 1123,-14.47,Visa\n2026-07-04,SAFEWAY #1234,-65.45,Visa\n2026-07-05,GEICO INSURANCE,-128.5,Checking\n2026-07-05,SAFEWAY #1234,-139.42,Visa\n2026-07-05,SQ *BLUE BOTTLE COFFEE,-36.79,Visa\n2026-07-06,CHEVRON 0091,-53.76,Visa\n2026-07-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-07-08,AMAZON MKTPLACE PMTS,-13.11,Visa\n2026-07-08,HULU 877-8244858 CA,-14.99,Visa\n2026-07-08,STARBUCKS STORE 1123,-23.0,Visa\n2026-07-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-07-09,TARGET 00012,-79.9,Visa\n2026-07-10,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-10,SHELL OIL 5744,-41.78,Visa\n2026-07-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-07-10,SPOTIFY USA,-11.99,Visa\n2026-07-10,STARBUCKS STORE 1123,-35.09,Visa\n2026-07-11,CHEVRON 0091,-43.23,Visa\n2026-07-11,TRADER JOE'S #552,-73.23,Visa\n2026-07-11,TST* PIZZA PLACE,-19.59,Visa\n2026-07-12,CITY ELECTRIC CO,-103.62,Checking\n2026-07-12,TRADER JOE'S #552,-75.07,Visa\n2026-07-13,CHIPOTLE 2231,-40.32,Visa\n2026-07-14,DISNEY PLUS,-13.99,Visa\n2026-07-14,STARBUCKS STORE 1123,-9.55,Visa\n2026-07-15,COSTCO WHSE #0123,-117.32,Visa\n2026-07-15,XFINITY INTERNET,-79.99,Checking\n2026-07-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-07-16,CHEVRON 0091,-55.61,Visa\n2026-07-16,TST* PIZZA PLACE,-33.02,Visa\n2026-07-17,AMAZON MKTPLACE PMTS,-18.64,Visa\n2026-07-17,COSTCO WHSE #0123,-114.05,Visa\n2026-07-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-07-18,CHEVRON 0091,-51.4,Visa\n2026-07-18,SAFEWAY #1234,-48.97,Visa\n2026-07-19,CHIPOTLE 2231,-6.14,Visa\n2026-07-19,COSTCO WHSE #0123,-90.8,Visa\n2026-07-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-07-20,TARGET 00012,-31.67,Visa\n2026-07-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-07-21,TRADER JOE'S #552,-59.65,Visa\n2026-07-22,CHEVRON 0091,-56.41,Visa\n2026-07-23,STARBUCKS STORE 1123,-19.93,Visa\n2026-07-24,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-24,DOORDASH*THAI PALACE,-8.55,Visa\n2026-07-25,COSTCO WHSE #0123,-57.86,Visa\n2026-07-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-07-26,TRADER JOE'S #552,-83.97,Visa\n2026-07-26,TST* PIZZA PLACE,-14.37,Visa\n2026-07-27,TRADER JOE'S #552,-43.03,Visa\n2026-07-28,AMAZON MKTPLACE PMTS,-23.06,Visa\n2026-07-31,SHELL OIL 5744,-60.8,Visa\n2026-08-01,CHIPOTLE 2231,-21.8,Visa\n2026-08-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-08-01,TRADER JOE'S #552,-66.7,Visa\n2026-08-02,PLANET FITNESS #1123,-24.99,Checking\n2026-08-02,TRADER JOE'S #552,-113.83,Visa\n2026-08-03,NETFLIX.COM,-15.49,Visa\n2026-08-05,CHEVRON 0091,-53.24,Visa\n2026-08-05,GEICO INSURANCE,-128.5,Checking\n2026-08-05,SQ *BLUE BOTTLE COFFEE,-17.79,Visa\n2026-08-05,TARGET 00012,-46.03,Visa\n2026-08-07,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-07,COSTCO WHSE #0123,-77.0,Visa\n2026-08-08,HULU 877-8244858 CA,-17.99,Visa\n2026-08-08,SAFEWAY #1234,-40.19,Visa\n2026-08-09,COSTCO WHSE #0123,-126.3,Visa\n2026-08-10,CHIPOTLE 2231,-23.06,Visa\n2026-08-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-08-10,SPOTIFY USA,-11.99,Visa\n2026-08-10,TRADER JOE'S #552,-71.08,Visa\n2026-08-11,STARBUCKS STORE 1123,-9.16,Visa\n2026-08-12,CITY ELECTRIC CO,-89.74,Checking\n2026-08-14,CHIPOTLE 2231,-16.85,Visa\n2026-08-14,DISNEY PLUS,-13.99,Visa\n2026-08-15,COSTCO WHSE #0123,-126.41,Visa\n2026-08-15,XFINITY INTERNET,-79.99,Checking\n2026-08-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-08-16,CHIPOTLE 2231,-30.12,Visa\n2026-08-16,TRADER JOE'S #552,-70.51,Visa\n2026-08-17,AMAZON MKTPLACE PMTS,-42.0,Visa\n2026-08-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-08-19,DOORDASH*THAI PALACE,-35.8,Visa\n2026-08-20,DOORDASH*THAI PALACE,-45.07,Visa\n2026-08-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-08-21,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-08-22,SAFEWAY #1234,-89.85,Visa\n2026-08-23,AMAZON MKTPLACE PMTS,-62.35,Visa\n2026-08-23,COSTCO WHSE #0123,-123.88,Visa\n2026-08-23,SHELL OIL 5744,-38.03,Visa\n2026-08-24,CHIPOTLE 2231,-28.19,Visa\n2026-08-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-08-25,TRADER JOE'S #552,-90.07,Visa\n2026-08-26,CHIPOTLE 2231,-47.85,Visa\n2026-08-27,TST* PIZZA PLACE,-15.86,Visa\n2026-08-28,SQ *BLUE BOTTLE COFFEE,-14.15,Visa\n2026-08-29,SAFEWAY #1234,-62.01,Visa\n2026-08-30,SAFEWAY #1234,-108.06,Visa\n2026-08-31,TRADER JOE'S #552,-112.61,Visa\n2026-09-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-09-02,PLANET FITNESS #1123,-24.99,Checking\n2026-09-02,TST* PIZZA PLACE,-26.82,Visa\n2026-09-03,NETFLIX.COM,-15.49,Visa\n2026-09-03,TARGET 00012,-16.24,Visa\n2026-09-04,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-04,COSTCO WHSE #0123,-49.9,Visa\n2026-09-04,SQ *BLUE BOTTLE COFFEE,-13.73,Visa\n2026-09-05,GEICO INSURANCE,-128.5,Checking\n2026-09-05,TRADER JOE'S #552,-111.94,Visa\n2026-09-06,SAFEWAY #1234,-103.51,Visa\n2026-09-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-09-08,AMAZON MKTPLACE PMTS,-41.65,Visa\n2026-09-08,HULU 877-8244858 CA,-17.99,Visa\n2026-09-08,SAFEWAY #1234,-64.38,Visa\n2026-09-09,DOORDASH*THAI PALACE,-9.69,Visa\n2026-09-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-09-10,SPOTIFY USA,-11.99,Visa\n2026-09-12,CITY ELECTRIC CO,-100.86,Checking\n2026-09-12,SHELL OIL 5744,-55.93,Visa\n2026-09-12,SQ *BLUE BOTTLE COFFEE,-39.74,Visa\n2026-09-12,TRADER JOE'S #552,-39.27,Visa\n2026-09-13,TRADER JOE'S #552,-73.11,Visa\n2026-09-13,TST* PIZZA PLACE,-7.83,Visa\n2026-09-14,DISNEY PLUS,-13.99,Visa\n2026-09-14,TST* PIZZA PLACE,-44.49,Visa\n2026-09-15,SAFEWAY #1234,-46.26,Visa\n2026-09-15,XFINITY INTERNET,-79.99,Checking\n2026-09-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-09-16,TARGET 00012,-26.27,Visa\n2026-09-18,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-09-18,CHIPOTLE 2231,-25.35,Visa\n2026-09-19,AMAZON MKTPLACE PMTS,-49.57,Visa\n2026-09-19,CAPITAL ONE LATE FEE,-39.0,Checking\n2026-09-19,COSTCO WHSE #0123,-55.72,Visa\n2026-09-20,COSTCO WHSE #0123,-69.2,Visa\n2026-09-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-09-21,SQ *BLUE BOTTLE COFFEE,-23.68,Visa\n2026-09-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-09-22,PEACOCK TV,-7.99,Visa\n2026-09-22,SAFEWAY #1234,-78.77,Visa\n2026-09-25,CHIPOTLE 2231,-43.14,Visa\n2026-09-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-09-25,SAFEWAY #1234,-54.5,Visa\n2026-09-26,TRADER JOE'S #552,-61.42,Visa\n2026-09-26,TST* PIZZA PLACE,-15.72,Visa\n2026-09-27,SAFEWAY #1234,-45.74,Visa\n2026-09-28,CHIPOTLE 2231,-15.78,Visa\n2026-09-28,SHELL OIL 5744,-60.32,Visa\n2026-09-30,TARGET 00012,-23.03,Visa\n2026-09-30,TST* PIZZA PLACE,-35.81,Visa\n2026-10-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-10-01,TST* PIZZA PLACE,-36.75,Visa\n2026-10-02,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-02,PLANET FITNESS #1123,-24.99,Checking\n2026-10-03,AMAZON MKTPLACE PMTS,-74.08,Visa\n2026-10-03,NETFLIX.COM,-15.49,Visa\n2026-10-03,SAFEWAY #1234,-56.36,Visa\n2026-10-04,COSTCO WHSE #0123,-92.76,Visa\n2026-10-04,SHELL OIL 5744,-47.55,Visa\n2026-10-04,TARGET 00012,-612.37,Visa\n2026-10-05,GEICO INSURANCE,-128.5,Checking\n2026-10-05,TARGET 00012,-44.3,Visa\n2026-10-06,TRADER JOE'S #552,-102.67,Visa\n2026-10-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-10-07,SQ *BLUE BOTTLE COFFEE,-40.46,Visa\n2026-10-08,HULU 877-8244858 CA,-17.99,Visa\n2026-10-08,SQ *BLUE BOTTLE COFFEE,-8.17,Visa\n2026-10-10,CHEVRON 0091,-49.77,Visa\n2026-10-10,SAFEWAY #1234,-50.32,Visa\n2026-10-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-10-10,SPOTIFY USA,-11.99,Visa\n2026-10-10,TST* PIZZA PLACE,-13.21,Visa\n2026-10-11,BEST BUY 00342,-1149.99,Visa\n2026-10-11,CHEVRON 0091,-45.55,Visa\n2026-10-11,SAFEWAY #1234,-66.67,Visa\n2026-10-12,CITY ELECTRIC CO,-212.4,Checking\n2026-10-12,TST* PIZZA PLACE,-34.91,Visa\n2026-10-14,AMAZON MKTPLACE PMTS,-87.71,Visa\n2026-10-14,DISNEY PLUS,-13.99,Visa\n2026-10-14,SHELL OIL 5744,-47.21,Visa\n2026-10-15,TST* PIZZA PLACE,-41.38,Visa\n2026-10-15,XFINITY INTERNET,-79.99,Checking\n2026-10-16,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-10-17,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-17,STARBUCKS STORE 1123,-23.88,Visa\n2026-10-17,TRADER JOE'S #552,-103.15,Visa\n2026-10-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-10-18,DOORDASH*THAI PALACE,-25.54,Visa\n2026-10-18,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-18,TRADER JOE'S #552,-53.77,Visa\n2026-10-20,AMAZON MKTPLACE PMTS,-18.41,Visa\n2026-10-20,DOORDASH*THAI PALACE,-27.18,Visa\n2026-10-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-10-20,TRADER JOE'S #552,-80.21,Visa\n2026-10-21,TARGET 00012,-62.91,Visa\n2026-10-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-10-22,PEACOCK TV,-7.99,Visa\n2026-10-22,SQ *BLUE BOTTLE COFFEE,-47.84,Visa\n2026-10-23,TRADER JOE'S #552,-65.23,Visa\n2026-10-24,CHIPOTLE 2231,-31.64,Visa\n2026-10-24,COSTCO WHSE #0123,-132.71,Visa\n2026-10-25,COSTCO WHSE #0123,-63.87,Visa\n2026-10-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-10-26,CHIPOTLE 2231,-31.87,Visa\n2026-10-27,TRADER JOE'S #552,-51.93,Visa\n2026-10-28,TRADER JOE'S #552,-47.08,Visa\n2026-10-30,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-30,COSTCO WHSE #0123,-101.13,Visa\n2026-10-31,TRADER JOE'S #552,-95.62,Visa\n", "config": {"known_subscriptions": ["netflix", "hulu", "spotify", "disney", "amazon prime", "google one"], "large_purchase_threshold": 250, "debts": [{"name": "Capital One Visa", "kind": "credit card", "match": ["capital one payment"], "balance": 3200.0, "apr": 27.49, "minimum_payment": 85.0}, {"name": "Toyota auto loan", "kind": "auto loan", "match": ["toyota financial"], "balance": 14250.0, "apr": 6.4, "minimum_payment": 389.0}, {"name": "Navient student loan", "kind": "student loan", "match": ["navient"], "balance": 18900.0, "apr": 5.05, "minimum_payment": 220.0}]}};
+</script>
+<script>
+/* Hearth analysis engine. A line-by-line port of household_finance/analysis.py + data.py,
+   so it can be checked against the Python reference (tests/test_engine_parity.py).
+   Runs entirely on the device. No network. */
+(function (root) {
+  'use strict';
+  // CATEGORY_KEYWORDS and SUBSCRIPTION_CATEGORIES are injected by build.py from data.py.
+  var KW = root.HEARTH_KEYWORDS || {};
+  var SUB_CATS = new Set(root.HEARTH_SUB_CATS || []);
+
+  var CADENCES = [
+    ['weekly', 7, 2, 52], ['biweekly', 14, 3, 26], ['monthly', 30.4, 4, 12],
+    ['quarterly', 91, 10, 4], ['semiannual', 182, 15, 2], ['annual', 365, 20, 1]
+  ];
+  var OVERLAP_CATS = new Set(['Streaming & Media', 'Fitness', 'Gaming', 'News & Reading']);
+  var NON_SUB_CATS = new Set(['Debt Payments', 'Utilities', 'Insurance', 'Housing', 'Income', 'Transfers',
+    'Groceries', 'Transport']);
+
+  // ------------------------------------------------------------------ helpers
+  function r2(x) { return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * 100) / 100; }
+  function dayNum(iso) { var p = iso.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5); }
+  function isoOf(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function monthOf(iso) { return iso.slice(0, 7); }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  function mean(a) { return sum(a) / a.length; }
+  function median(a) {
+    var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  }
+  function pstdev(a) { var m = mean(a); return Math.sqrt(mean(a.map(function (x) { return (x - m) * (x - m); }))); }
+  function spend(t) { return t.amount < 0 ? -t.amount : 0; }
+  function out(t) { return t.amount < 0; }
+  function groupBy(list, keyFn) {
+    var m = new Map();
+    list.forEach(function (x) { var k = keyFn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+    return m;
+  }
+  function txDict(t) {
+    return { date: t.date, description: t.description, merchant: t.merchant, amount: r2(t.amount),
+      category: t.category, account: t.account };
+  }
+  function money(x) { return '$' + Number(x).toFixed(2); }
+
+  // ------------------------------------------------------------------ normalising
+  var PREFIX_RE = /^(pos |debit card purchase |debit purchase |purchase |recurring |ach debit |ach |checkcard |sq \*|sq\*|tst\* ?|pp\*|paypal \*|paypal\*|sp \* ?|sp\*|py \*|in \*|dd \*|apl\*|apple\.com\/bill ?)+/i;
+  var NOISE_RE = /(#\s?\d+|\b\d{3,}\b|\b[a-z]*\d+[a-z\d]*\b|x{2,}\d*|\*+|\.com\b|www\.|https?:\/\/)/gi;
+  var STATE_RE = /\s+(?:al|ak|az|ar|ca|ct|fl|ga|ia|ks|ky|md|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|dc)$/i;
+
+  function normalizeMerchant(desc) {
+    var text = desc.trim().toLowerCase().replace(PREFIX_RE, '').replace(NOISE_RE, ' ');
+    text = text.replace(/[^a-z&+' ]/g, ' ').replace(/\s+/g, ' ').trim().replace(STATE_RE, '').trim();
+    var words = text ? text.split(' ') : [];
+    return words.length ? words.slice(0, 3).join(' ').toUpperCase() : desc.trim().toUpperCase().slice(0, 30);
+  }
+  function categorize(desc, existing) {
+    var text = ' ' + desc.toLowerCase() + ' ';
+    for (var cat in KW) {
+      var ks = KW[cat];
+      for (var i = 0; i < ks.length; i++) if (text.indexOf(ks[i]) >= 0) return cat;
+    }
+    return existing || 'Uncategorized';
+  }
+
+  // ------------------------------------------------------------------ months
+  function monthsBetween(a, b) {
+    var out = [], y = +a.slice(0, 4), m = +a.slice(5, 7), Y = +b.slice(0, 4), M = +b.slice(5, 7);
+    while (y < Y || (y === Y && m <= M)) {
+      out.push(y + '-' + (m < 10 ? '0' : '') + m);
+      if (m === 12) { y++; m = 1; } else m++;
+    }
+    return out;
+  }
+  function completeMonths(txns) {
+    if (!txns.length) return [];
+    var start = txns[0].date, end = txns[txns.length - 1].date, months = monthsBetween(start, end);
+    if (+start.slice(8) > 3 && months.length > 1) months = months.slice(1);
+    var next = isoOf(dayNum(end) + 1);
+    if (next.slice(0, 7) === end.slice(0, 7) && months.length > 1) months = months.slice(0, -1);
+    return months;
+  }
+
+  // ------------------------------------------------------------------ overview
+  function overview(txns) {
+    if (!txns.length) return { transactions: 0 };
+    var byMonth = new Map(), byCat = new Map();
+    txns.forEach(function (t) {
+      var k = monthOf(t.date);
+      if (!byMonth.has(k)) byMonth.set(k, { income: 0, spending: 0 });
+      if (t.category === 'Transfers') return;
+      var m = byMonth.get(k);
+      if (t.amount > 0) m.income += t.amount;
+      else { m.spending += spend(t); byCat.set(t.category, (byCat.get(t.category) || 0) + spend(t)); }
+    });
+    var months = Array.from(byMonth.keys()).sort();
+    var cats = {};
+    Array.from(byCat.entries()).sort(function (a, b) { return b[1] - a[1]; })
+      .forEach(function (e) { cats[e[0]] = r2(e[1]); });
+    return {
+      transactions: txns.length,
+      date_range: [txns[0].date, txns[txns.length - 1].date],
+      complete_months: completeMonths(txns),
+      accounts: Array.from(new Set(txns.map(function (t) { return t.account; }).filter(Boolean))).sort(),
+      monthly: months.map(function (m) {
+        var v = byMonth.get(m);
+        return { month: m, income: r2(v.income), spending: r2(v.spending), net: r2(v.income - v.spending) };
+      }),
+      spending_by_category: cats
+    };
+  }
+
+  // ------------------------------------------------------------------ recurring
+  function classifyCadence(intervals) {
+    if (!intervals.length) return null;
+    var med = median(intervals);
+    for (var i = 0; i < CADENCES.length; i++) {
+      var c = CADENCES[i];
+      if (Math.abs(med - c[1]) <= c[2]) {
+        var reg = intervals.filter(function (x) { return Math.abs(x - c[1]) <= c[2] * 1.5; }).length / intervals.length;
+        if (reg >= 0.6) return c;
+      }
+    }
+    return null;
+  }
+
+  function findRecurring(txns, minOcc) {
+    if (minOcc == null) minOcc = 3;
+    if (!txns.length) return [];
+    var end = dayNum(txns[txns.length - 1].date);
+    var groups = groupBy(txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; }),
+      function (t) { return t.merchant; });
+    var results = [];
+    groups.forEach(function (items, merchant) {
+      var events = [];
+      items.forEach(function (t) {
+        var last = events[events.length - 1];
+        if (last && last[0] === t.date) last[1] += spend(t); else events.push([t.date, spend(t)]);
+      });
+      var annual = events.length === 2 &&
+        (function (d) { return d >= 340 && d <= 390; })(dayNum(events[1][0]) - dayNum(events[0][0]));
+      if (events.length < minOcc && !annual) return;
+      var intervals = [];
+      for (var i = 1; i < events.length; i++) intervals.push(dayNum(events[i][0]) - dayNum(events[i - 1][0]));
+      var cad = classifyCadence(intervals);
+      if (!cad) return;
+      var amounts = events.map(function (e) { return e[1]; });
+      var avg = mean(amounts), cv = avg ? pstdev(amounts) / avg : 0;
+      var last = dayNum(events[events.length - 1][0]);
+      var active = (end - last) <= cad[1] * 1.5 + 5;
+      var first = amounts[0], latest = amounts[amounts.length - 1];
+      results.push({
+        merchant: merchant,
+        example_description: items[items.length - 1].description,
+        category: items[items.length - 1].category,
+        cadence: cad[0],
+        occurrences: events.length,
+        first_charge: events[0][0],
+        last_charge: events[events.length - 1][0],
+        next_expected: active ? isoOf(last + Math.round(cad[1])) : null,
+        active: active,
+        latest_amount: r2(latest), first_amount: r2(first), average_amount: r2(avg),
+        fixed_amount: cv < 0.05,
+        amount_variation_pct: r2(cv * 100),
+        annualized_cost: active ? r2(avg * cad[3]) : 0,
+        price_change_pct: first ? r2((latest - first) / first * 100) : 0,
+        total_paid_in_data: r2(sum(amounts)),
+        accounts: Array.from(new Set(items.map(function (t) { return t.account; }).filter(Boolean))).sort()
+      });
+    });
+    results.sort(function (a, b) { return b.annualized_cost - a.annualized_cost; });
+    return results;
+  }
+
+  // ------------------------------------------------------------------ subscriptions
+  function findSubscriptions(txns, config) {
+    config = config || {};
+    var known = (config.known_subscriptions || []).map(function (s) { return s.toLowerCase(); });
+    if (!txns.length) return { subscriptions: [], active_count: 0, active_monthly_cost: 0, active_annual_cost: 0,
+      stopped: [], possible_annual_plans: [] };
+    var end = dayNum(txns[txns.length - 1].date);
+    var recurring = findRecurring(txns, 2);
+    var subs = recurring.filter(function (r) {
+      return !NON_SUB_CATS.has(r.category) && (SUB_CATS.has(r.category) || r.amount_variation_pct < 10) &&
+        r.average_amount < 500;
+    });
+    var byCat = new Map();
+    subs.forEach(function (s) { if (s.active) { if (!byCat.has(s.category)) byCat.set(s.category, []); byCat.get(s.category).push(s); } });
+
+    var flagged = subs.map(function (s) {
+      var reasons = [], score = 0, flags = [];
+      var isKnown = known.some(function (k) {
+        return s.merchant.toLowerCase().indexOf(k) >= 0 || s.example_description.toLowerCase().indexOf(k) >= 0;
+      });
+      if (known.length && !isKnown && s.active) { reasons.push('Not on your list of known subscriptions.'); score += 3; flags.push('unknown'); }
+      if (s.price_change_pct >= 5) {
+        reasons.push('Price went up ' + s.price_change_pct.toFixed(0) + '% (' + money(s.first_amount) + ' -> ' +
+          money(s.latest_amount) + ') - easy to miss.');
+        score += 2; flags.push('price');
+      }
+      if (s.active && end - dayNum(s.first_charge) <= 75) {
+        reasons.push('Started recently - possibly a free trial that converted to paid.'); score += 2; flags.push('trial');
+      }
+      if (s.active && s.latest_amount < 20 && s.occurrences >= 6) {
+        reasons.push('Small charge that has quietly renewed for a long time.'); score += 1; flags.push('quiet');
+      }
+      var peers = (byCat.get(s.category) || []).filter(function (p) { return p.merchant !== s.merchant; });
+      if (s.active && peers.length && OVERLAP_CATS.has(s.category)) {
+        reasons.push('Overlaps with ' + peers.length + ' other active ' + s.category + ' subscription(s): ' +
+          peers.slice(0, 4).map(function (p) { return p.merchant; }).join(', ') + '.');
+        score += 1; flags.push('overlap');
+      }
+      if (s.active && s.accounts.length > 1) {
+        reasons.push('Billed to more than one account/card - possible duplicate signup.'); score += 2; flags.push('multi');
+      }
+      var brand = s.merchant.split(' ')[0];
+      var twins = subs.filter(function (p) { return p !== s && p.active && p.merchant.split(' ')[0] === brand; })
+        .map(function (p) { return p.merchant; });
+      if (s.active && twins.length && brand.length >= 4) {
+        reasons.push('Looks like the same service billed twice (also: ' + twins.join(', ') + ').'); score += 3; flags.push('twin');
+      }
+      if (s.cadence === 'annual' && s.active && s.next_expected) {
+        var days = dayNum(s.next_expected) - end;
+        if (days >= 0 && days <= 45) {
+          reasons.push('Annual renewal due in about ' + days + ' days (~' + money(s.latest_amount) + ').');
+          score += 2; flags.push('renewal');
+        }
+      }
+      return Object.assign({}, s, { forgotten_score: score, reasons: reasons, flags: flags });
+    });
+    flagged.sort(function (a, b) {
+      return (b.active - a.active) || (b.forgotten_score - a.forgotten_score) || (b.annualized_cost - a.annualized_cost);
+    });
+    var active = flagged.filter(function (s) { return s.active; });
+    var recNames = new Set(recurring.map(function (r) { return r.merchant; }));
+    var counts = new Map();
+    txns.forEach(function (t) { if (out(t)) counts.set(t.merchant, (counts.get(t.merchant) || 0) + 1); });
+    var possibleAnnual = txns.filter(function (t) {
+      return out(t) && SUB_CATS.has(t.category) && spend(t) >= 20 && !recNames.has(t.merchant) && counts.get(t.merchant) === 1;
+    }).map(function (t) { return Object.assign(txDict(t), { renews_around: isoOf(dayNum(t.date) + 365) }); });
+    var annualTotal = sum(active.map(function (s) { return s.annualized_cost; }));
+    return {
+      active_count: active.length,
+      active_monthly_cost: r2(annualTotal / 12),
+      active_annual_cost: r2(annualTotal),
+      subscriptions: flagged,
+      stopped: flagged.filter(function (s) { return !s.active; }).map(function (s) { return s.merchant; }),
+      possible_annual_plans: possibleAnnual
+    };
+  }
+
+  // ------------------------------------------------------------------ debt
+  function payoff(balance, apr, payment) {
+    var r = apr / 100 / 12;
+    if (payment <= 0 || payment <= balance * r) return [null, null];
+    var n = 0, interest = 0, series = [balance];
+    while (balance > 0.005 && n < 1200) {
+      var i = balance * r; interest += i; balance = balance + i - payment; n++;
+      series.push(Math.max(0, balance));
+    }
+    return [n, r2(interest), series];
+  }
+
+  function trackDebts(txns, config) {
+    config = config || {};
+    var debts = config.debts || [];
+    var months = completeMonths(txns), matched = new Set();
+    var results = debts.map(function (d) {
+      var match = (d.match && d.match.length ? d.match : [d.name]).map(function (m) { return String(m).toLowerCase(); })
+        .filter(Boolean);
+      var pays = txns.filter(function (t) {
+        var desc = t.description.toLowerCase();
+        return out(t) && match.some(function (m) { return desc.indexOf(m) >= 0; });
+      });
+      pays.forEach(function (t) { matched.add(t); });
+      var per = new Map();
+      pays.forEach(function (t) { var k = monthOf(t.date); per.set(k, (per.get(k) || 0) + spend(t)); });
+      var missed = months.filter(function (m) { return !(per.get(m) > 0); });
+      var paid = months.filter(function (m) { return per.get(m) > 0; }).map(function (m) { return per.get(m); });
+      var avg = paid.length ? mean(paid) : 0;
+      var monthly = {}; months.forEach(function (m) { monthly[m] = r2(per.get(m) || 0); });
+      var e = {
+        name: d.name, kind: d.kind || '', payments_found: pays.length,
+        total_paid: r2(sum(pays.map(spend))), average_monthly_payment: r2(avg),
+        monthly_payments: monthly, months_with_no_payment: missed,
+        last_payment: pays.length ? txDict(pays[pays.length - 1]) : null,
+        balance: d.balance == null ? null : d.balance, apr: d.apr == null ? null : d.apr,
+        minimum_payment: d.minimum_payment == null ? null : d.minimum_payment
+      };
+      var notes = [], flags = [];
+      if (d.minimum_payment && paid.length) {
+        var under = months.filter(function (m) { var v = per.get(m) || 0; return v > 0 && v < d.minimum_payment - 0.01; });
+        if (under.length) { notes.push('Paid less than the ' + money(d.minimum_payment) + ' minimum in: ' + under.join(', ') + '.'); flags.push('under'); }
+        var high = (d.apr || 0) >= 12 || String(d.kind || '').toLowerCase().indexOf('card') >= 0;
+        if (high && avg <= d.minimum_payment * 1.05) { notes.push('Paying only about the minimum on a high-interest debt.'); flags.push('minimum'); }
+      }
+      if (missed.length) { notes.push('No payment found in ' + missed.length + ' month(s): ' + missed.join(', ') + '.'); flags.push('missed'); }
+      if (d.balance && d.apr != null) {
+        e.estimated_monthly_interest = r2(d.balance * d.apr / 100 / 12);
+        var p = payoff(d.balance, d.apr, avg);
+        e.payoff_months_at_current_pace = p[0];
+        e.total_interest_at_current_pace = p[1];
+        e.payoff_series = p[2] || null;
+        if (p[0] == null && avg > 0) { notes.push('At the current payment the balance never goes down (payment <= monthly interest).'); flags.push('never'); }
+        var p2 = payoff(d.balance, d.apr, avg + 100);
+        if (p2[0] != null) {
+          e.if_paid_100_more_per_month = { payoff_months: p2[0], total_interest: p2[1],
+            interest_saved: p[1] != null ? r2(p[1] - p2[1]) : null };
+          e.faster_series = p2[2];
+        }
+      }
+      e.notes = notes; e.flags = flags;
+      return e;
+    });
+    var unconf = groupBy(txns.filter(function (t) { return out(t) && t.category === 'Debt Payments' && !matched.has(t); }),
+      function (t) { return t.merchant; });
+    var other = Array.from(unconf.entries()).sort(function (a, b) { return sum(b[1].map(spend)) - sum(a[1].map(spend)); })
+      .map(function (e) {
+        var ts = e[1];
+        return { merchant: e[0], payments: ts.length, total_paid: r2(sum(ts.map(spend))),
+          last_payment: ts[ts.length - 1].date, last_amount: r2(spend(ts[ts.length - 1])) };
+      });
+    var fees = txns.filter(function (t) { return out(t) && t.category === 'Fees & Interest'; }).map(txDict);
+    var avalanche = debts.filter(function (d) { return d.balance; }).slice()
+      .sort(function (a, b) { return (b.apr || 0) - (a.apr || 0); }).map(function (d) { return d.name; });
+    var snowball = debts.filter(function (d) { return d.balance; }).slice()
+      .sort(function (a, b) { return a.balance - b.balance; }).map(function (d) { return d.name; });
+    return {
+      debts: results,
+      total_known_balance: r2(sum(debts.map(function (d) { return d.balance || 0; }))),
+      total_paid_toward_debt: r2(sum(results.map(function (r) { return r.total_paid; })) + sum(other.map(function (o) { return o.total_paid; }))),
+      avalanche_order: avalanche, snowball_order: snowball,
+      unconfigured_debt_payments: other,
+      interest_and_fees_charged: fees,
+      interest_and_fees_total: r2(sum(fees.map(function (f) { return -f.amount; })))
+    };
+  }
+
+  // ------------------------------------------------------------------ recurring comparison
+  function compareRecurring(txns, a, b) {
+    var months = completeMonths(txns);
+    if (!b) {
+      if (months.length < 2) return { error: 'Need at least two complete months of data.' };
+      a = months[months.length - 2]; b = months[months.length - 1];
+    } else if (!a) {
+      var idx = months.indexOf(b); if (idx < 0) idx = months.length;
+      a = idx > 0 ? months[idx - 1] : null;
+    }
+    if (!a) return { error: 'No complete month before ' + b + ' to compare against.' };
+    var recurring = findRecurring(txns).filter(function (r) { return ['weekly', 'biweekly', 'monthly'].indexOf(r.cadence) >= 0; });
+    var names = new Map(recurring.map(function (r) { return [r.merchant, r]; }));
+    var totals = new Map();
+    txns.forEach(function (t) {
+      if (out(t) && names.has(t.merchant)) {
+        if (!totals.has(t.merchant)) totals.set(t.merchant, new Map());
+        var pm = totals.get(t.merchant), k = monthOf(t.date);
+        pm.set(k, (pm.get(k) || 0) + spend(t));
+      }
+    });
+    var rows = [], at = 0, bt = 0;
+    totals.forEach(function (pm, merchant) {
+      var va = pm.get(a) || 0, vb = pm.get(b) || 0;
+      var hist = months.filter(function (m) { return m < b; }).map(function (m) { return pm.get(m) || 0; })
+        .filter(function (h) { return h > 0; });
+      var typical = hist.length ? median(hist) : 0;
+      at += va; bt += vb;
+      if (va === 0 && vb === 0) return;
+      var status = va === 0 ? 'new' : vb === 0 ? 'missing' : Math.abs(vb - va) >= 1 ? 'changed' : 'same';
+      var row = { merchant: merchant, category: names.get(merchant).category, change: r2(vb - va),
+        change_pct: va ? r2((vb - va) / va * 100) : null, typical_month: r2(typical),
+        vs_typical_pct: typical ? r2((vb - typical) / typical * 100) : null, status: status, a: r2(va), b: r2(vb) };
+      row[a] = r2(va); row[b] = r2(vb);
+      rows.push(row);
+    });
+    rows.sort(function (x, y) { return Math.abs(y.change) - Math.abs(x.change); });
+    var byCat = new Map();
+    rows.forEach(function (r) {
+      if (!byCat.has(r.category)) byCat.set(r.category, [0, 0]);
+      byCat.get(r.category)[0] += r.a; byCat.get(r.category)[1] += r.b;
+    });
+    var cats = {};
+    Array.from(byCat.entries()).sort(function (x, y) { return Math.abs(y[1][1] - y[1][0]) - Math.abs(x[1][1] - x[1][0]); })
+      .forEach(function (e) { var o = { change: r2(e[1][1] - e[1][0]) }; o[a] = r2(e[1][0]); o[b] = r2(e[1][1]); cats[e[0]] = o; });
+    var tot = { change: r2(bt - at) }; tot[a] = r2(at); tot[b] = r2(bt);
+    return { month_a: a, month_b: b, months: months, total_recurring: tot, by_category: cats, items: rows };
+  }
+
+  // ------------------------------------------------------------------ unusual
+  function robustZ(v, sample) {
+    var med = median(sample);
+    var mad = median(sample.map(function (x) { return Math.abs(x - med); })) || 0;
+    var scale = mad ? 1.4826 * mad : (pstdev(sample) || Math.max(med * 0.25, 1));
+    return (v - med) / scale;
+  }
+
+  function findUnusual(txns, config, sensitivity, recentDays) {
+    config = config || {};
+    if (sensitivity == null) sensitivity = 3;
+    if (recentDays == null) recentDays = 90;
+    var threshold = config.large_purchase_threshold == null ? 250 : config.large_purchase_threshold;
+    var empty = { outlier_transactions: [], category_spikes: [], possible_duplicate_charges: [],
+      new_merchants_large_charges: [], fees_and_interest: [] };
+    if (!txns.length) return empty;
+    var end = dayNum(txns[txns.length - 1].date), recentStart = end - recentDays;
+    var outs = txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; });
+    var byM = groupBy(outs, function (t) { return t.merchant; });
+    var byC = new Map();
+    outs.forEach(function (t) { if (!byC.has(t.category)) byC.set(t.category, []); byC.get(t.category).push(spend(t)); });
+    var outliers = [];
+    outs.forEach(function (t) {
+      if (dayNum(t.date) < recentStart) return;
+      var s = spend(t);
+      var peers = byM.get(t.merchant).filter(function (p) { return p !== t; }).map(spend), basis = 'merchant';
+      if (peers.length < 3) { peers = byC.get(t.category).filter(function (x) { return x !== s; }); basis = 'category'; }
+      if (peers.length < 5 || s < 25) return;
+      var z = robustZ(s, peers);
+      if (z >= sensitivity && s >= 2 * median(peers)) {
+        outliers.push(Object.assign(txDict(t), { typical_amount: r2(median(peers)), compared_to: basis, score: r2(z) }));
+      }
+    });
+    outliers.sort(function (a, b) { return b.score - a.score; });
+
+    var months = completeMonths(txns), spikes = [];
+    if (months.length >= 3) {
+      var latest = months[months.length - 1], prior = months.slice(0, -1), cm = new Map();
+      outs.forEach(function (t) {
+        if (!cm.has(t.category)) cm.set(t.category, new Map());
+        var pm = cm.get(t.category), k = monthOf(t.date); pm.set(k, (pm.get(k) || 0) + spend(t));
+      });
+      cm.forEach(function (pm, cat) {
+        var hist = prior.map(function (m) { return pm.get(m) || 0; }), cur = pm.get(latest) || 0;
+        var avg = mean(hist), sd = pstdev(hist);
+        if (cur - avg >= 75 && cur >= avg * 1.4 && (sd === 0 || (cur - avg) / sd >= 1.5)) {
+          spikes.push({ category: cat, month: latest, spent: r2(cur), prior_average: r2(avg), increase: r2(cur - avg),
+            increase_pct: avg ? r2((cur - avg) / avg * 100) : null });
+        }
+      });
+      spikes.sort(function (a, b) { return b.increase - a.increase; });
+    }
+
+    var dups = [];
+    byM.forEach(function (items, merchant) {
+      for (var i = 1; i < items.length; i++) {
+        var a = items[i - 1], b = items[i], gap = dayNum(b.date) - dayNum(a.date);
+        if (Math.abs(spend(a) - spend(b)) < 0.01 && gap >= 0 && gap <= 3 && spend(a) >= 5) {
+          if (['Groceries', 'Dining', 'Transport'].indexOf(a.category) >= 0 && spend(a) < 40) continue;
+          dups.push({ merchant: merchant, amount: r2(spend(a)), dates: [a.date, b.date], descriptions: [a.description, b.description] });
+        }
+      }
+    });
+
+    var first = new Map();
+    outs.forEach(function (t) { if (!first.has(t.merchant)) first.set(t.merchant, t); });
+    var start = dayNum(txns[0].date);
+    var newLarge = Array.from(first.values()).filter(function (t) {
+      var d = dayNum(t.date);
+      return d >= recentStart && spend(t) >= threshold && d > start + 30;
+    }).map(txDict).sort(function (a, b) { return a.amount - b.amount; });
+    var fees = outs.filter(function (t) { return t.category === 'Fees & Interest' && dayNum(t.date) >= recentStart; }).map(txDict);
+    return { window: [isoOf(recentStart), isoOf(end)], outlier_transactions: outliers.slice(0, 25), category_spikes: spikes,
+      possible_duplicate_charges: dups, new_merchants_large_charges: newLarge, fees_and_interest: fees };
+  }
+
+  root.HearthEngine = {
+    normalizeMerchant: normalizeMerchant, categorize: categorize, completeMonths: completeMonths,
+    overview: overview, findRecurring: findRecurring, findSubscriptions: findSubscriptions,
+    trackDebts: trackDebts, compareRecurring: compareRecurring, findUnusual: findUnusual, payoff: payoff,
+    dayNum: dayNum, isoOf: isoOf, r2: r2
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CSV import: same column detection and parsing rules as household_finance/data.py. */
+(function (root) {
+  'use strict';
+  var E = root.HearthEngine;
+  var ALIASES = {
+    date: ['date', 'transaction date', 'posted date', 'posting date', 'trans date'],
+    description: ['description', 'merchant', 'payee', 'name', 'memo', 'details'],
+    amount: ['amount', 'transaction amount', 'value'],
+    debit: ['debit', 'withdrawal', 'withdrawals', 'money out'],
+    credit: ['credit', 'deposit', 'deposits', 'money in'],
+    category: ['category', 'type'],
+    account: ['account', 'account name', 'card']
+  };
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+  function parseRows(text) {
+    var rows = [], row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); cell = ''; rows.push(row); row = [];
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function valid(y, m, d) {
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1900 && y <= 2200)) return null;
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCMonth() === m - 1 ? y + '-' + pad(m) + '-' + pad(d) : null;
+  }
+  function parseDate(v) {
+    v = String(v).trim(); var m;
+    if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return valid(+m[1], +m[2], +m[3]);
+    if ((m = v.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/))) return valid(+m[1], +m[2], +m[3]);
+    if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) {
+      var y = +m[3]; if (m[3].length === 2) y += y < 69 ? 2000 : 1900;
+      return valid(y, +m[1], +m[2]) || valid(y, +m[2], +m[1]);
+    }
+    if ((m = v.match(/^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})$/)) && MON[m[1].toLowerCase()]) return valid(+m[3], MON[m[1].toLowerCase()], +m[2]);
+    if ((m = v.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})$/)) && MON[m[2].toLowerCase()]) return valid(+m[3], MON[m[2].toLowerCase()], +m[1]);
+    return null;
+  }
+  function parseMoney(v) {
+    v = String(v || '').trim(); if (!v) return 0;
+    var neg = (v[0] === '(' && v[v.length - 1] === ')') || v[0] === '-' || /^\$?-/.test(v) || /-$/.test(v);
+    var c = v.replace(/[^\d.]/g, ''); if (!c || isNaN(+c)) return 0;
+    return neg ? -(+c) : +c;
+  }
+  function findCol(headers, key) {
+    var low = headers.map(function (h) { return h.trim().toLowerCase(); });
+    for (var i = 0; i < ALIASES[key].length; i++) { var j = low.indexOf(ALIASES[key][i]); if (j >= 0) return j; }
+    return -1;
+  }
+
+  /* Returns {transactions, warnings, flipped, columns}. accountName: from the file name.
+     expensesPositive: true/false/'auto' (auto flips when most amounts are positive). */
+  function parseCSV(text, accountName, expensesPositive) {
+    var rows = parseRows(text), warnings = [];
+    if (!rows.length) return { transactions: [], warnings: ['The file is empty.'], flipped: false };
+    var headers = rows[0], cols = {};
+    Object.keys(ALIASES).forEach(function (k) { cols[k] = findCol(headers, k); });
+    if (cols.date < 0 || cols.description < 0) {
+      return { transactions: [], flipped: false, warnings: ['Could not find a date and a description column. Found: ' + headers.join(', ')] };
+    }
+    if (cols.amount < 0 && cols.debit < 0 && cols.credit < 0) {
+      return { transactions: [], flipped: false, warnings: ['Could not find an amount column (or debit/credit columns). Found: ' + headers.join(', ')] };
+    }
+    var txns = [], bad = 0;
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i]; var get = function (k) { return cols[k] >= 0 ? (r[cols[k]] || '').trim() : ''; };
+      if (!get('date')) continue;
+      var d = parseDate(get('date'));
+      if (!d) { bad++; continue; }
+      var amount;
+      if (cols.amount >= 0) amount = parseMoney(get('amount'));
+      else amount = Math.abs(parseMoney(get('credit'))) - Math.abs(parseMoney(get('debit')));
+      var desc = get('description').slice(0, 200) || '(no description)';
+      var given = get('category');
+      txns.push({ date: d, description: desc, amount: amount, category: E.categorize(desc, given),
+        account: (get('account') || accountName || 'Account').slice(0, 60), merchant: E.normalizeMerchant(desc) });
+    }
+    var flipped = false;
+    if (cols.amount >= 0) {
+      var pos = txns.filter(function (t) { return t.amount > 0; }).length;
+      var shouldFlip = expensesPositive === true || (expensesPositive === 'auto' && txns.length >= 5 && pos / txns.length > 0.7);
+      if (shouldFlip) { txns.forEach(function (t) { t.amount = -t.amount; }); flipped = true; }
+    }
+    if (bad) warnings.push(bad + ' row(s) skipped because the date could not be read.');
+    return { transactions: txns, warnings: warnings, flipped: flipped };
+  }
+
+  function txKey(t) { return t.date + '|' + t.description + '|' + t.amount.toFixed(2) + '|' + t.account; }
+
+  /* Merge new transactions into existing, skipping exact duplicates (re-importing the same months). */
+  function merge(existing, incoming) {
+    var seen = new Map();
+    existing.forEach(function (t) { var k = txKey(t); seen.set(k, (seen.get(k) || 0) + 1); });
+    var added = 0, inBatch = new Map(), out = existing.slice();
+    incoming.forEach(function (t) {
+      var k = txKey(t), c = (inBatch.get(k) || 0) + 1; inBatch.set(k, c);
+      if (c > (seen.get(k) || 0)) { out.push(t); added++; }
+    });
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return { transactions: out, added: added, skipped: incoming.length - added };
+  }
+
+  root.HearthCSV = { parseCSV: parseCSV, parseDate: parseDate, parseMoney: parseMoney, merge: merge, txKey: txKey };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Plain-language explanations for "Go deeper" sheets and the About & research page. */
+(function (root) {
+  'use strict';
+  root.HearthContent = {
+    flags: {
+      unknown: {
+        title: 'Not on your known list',
+        body: ['Hearth found a charge that repeats on a schedule, but it isn\'t in your list of subscriptions you know about.',
+          'This is the most common sign of a forgotten subscription: something you signed up for once, for a trial, a one-time need or a gift, that keeps renewing.'],
+        todo: ['Search your email for the merchant name to find the signup receipt.',
+          'If you use it, tap "I use this" and Hearth will stop flagging it.']
+      },
+      price: {
+        title: 'The price went up',
+        body: ['Subscriptions often raise prices with only an email notice. Because the charge is automatic, many people never notice.'],
+        todo: ['Check whether a cheaper plan exists (an ad-supported tier, an annual plan, a family plan you could share).',
+          'Some services offer a retention discount when you start to cancel.']
+      },
+      trial: {
+        title: 'Possibly a trial that turned paid',
+        body: ['The first charge from this merchant is recent. Free trials usually ask for a card and start charging automatically when the trial ends.'],
+        todo: ['Decide now whether you want it, before it becomes a habit.']
+      },
+      quiet: {
+        title: 'Small and quiet',
+        body: ['Small monthly charges are easy to overlook on a statement. Over a year they add up: $7 a month is $84 a year.'],
+        todo: ['Ask: did I use this in the last month? If not, cancel it. You can usually sign up again later.']
+      },
+      overlap: {
+        title: 'Overlapping services',
+        body: ['You pay for several services of the same kind at once. Many households rotate instead: keep one or two streaming services, cancel the rest, and switch when a show you want comes out.'],
+        todo: ['Pick the one you use most this month and pause or cancel the others.']
+      },
+      multi: {
+        title: 'Billed to more than one card',
+        body: ['The same merchant charges two different accounts. This can mean two separate signups, for example one on your card and one on a partner\'s.'],
+        todo: ['Log in to each account and check whether both are active. Keep one.']
+      },
+      twin: {
+        title: 'Same service, billed twice',
+        body: ['Two recurring charges look like the same company with slightly different statement text. That often means a duplicate account or an old plan that was never closed.'],
+        todo: ['Check the service\'s account page for every plan. Card statements show a different descriptor per plan or app store.']
+      },
+      renewal: {
+        title: 'Annual renewal coming up',
+        body: ['Annual plans renew once a year for the full amount. They are the easiest to forget because you only see them once.'],
+        todo: ['Decide before the renewal date. Cancelling usually keeps access until the paid year ends.']
+      }
+    },
+    cancelHowTo: [
+      'iPhone and iPad: Settings, tap your name, then Subscriptions. Charges that show "APPLE.COM/BILL" on a statement are managed here.',
+      'Android: Google Play Store, tap your profile icon, then Payments & subscriptions, then Subscriptions.',
+      'Other services: cancel in the account or billing settings on the company\'s website. Keep the confirmation email.',
+      'If a company makes cancelling hard, your card issuer can often stop future recurring charges from that merchant.'
+    ],
+    duplicate: {
+      title: 'Possible duplicate charge',
+      body: ['The same merchant charged the same amount twice within three days. Sometimes this is correct (two separate purchases), and sometimes a payment ran twice.'],
+      todo: ['Check your receipt. If you were charged twice, ask the merchant first.',
+        'For credit cards, the US Fair Credit Billing Act lets you dispute a billing error in writing within 60 days of the statement that shows it. Debit card errors also have time limits, so report them quickly.']
+    },
+    outlier: {
+      title: 'Much larger than usual',
+      body: ['This charge is far above what you normally spend at this merchant (or in this category). Hearth compares it with the median of your other charges and how much they usually vary.'],
+      todo: ['If you recognise it, tap "This is fine" to hide it.', 'If you don\'t, contact your bank right away.']
+    },
+    spike: {
+      title: 'Category spending jumped',
+      body: ['Spending in this category in the latest full month was well above your average for the earlier months.'],
+      todo: ['Tap through the transactions to see what drove it. One big purchase is different from many small ones.']
+    },
+    newLarge: {
+      title: 'Large charge at a new merchant',
+      body: ['You hadn\'t paid this merchant before in your data, and the charge is above your large-purchase threshold. Fraud often shows up as a new merchant.'],
+      todo: ['Confirm you made this purchase. If not, call the number on the back of your card.']
+    },
+    fees: {
+      title: 'Fees and interest',
+      body: ['Late fees, overdraft fees and interest charges are money that buys nothing.'],
+      todo: ['Set up autopay for at least the minimum on every card and loan.', 'Many banks waive a first late or overdraft fee if you ask.']
+    },
+    debt: {
+      minimum: {
+        title: 'Paying only the minimum',
+        body: ['On a high-interest card, most of a minimum payment goes to interest. US card statements must show how long paying only the minimum would take.',
+          'Paying even a little more than the minimum shortens the time a lot. Move the slider to see it.']
+      },
+      never: {
+        title: 'The balance is not going down',
+        body: ['Your average payment is smaller than the interest added each month, so the balance grows or stays flat.'],
+        todo: ['Raise the payment above the monthly interest shown, or ask the lender about a hardship plan or lower rate.']
+      },
+      missed: {
+        title: 'Month with no payment found',
+        body: ['Hearth found no payment matching this debt in that month. It may have been paid from an account you haven\'t imported, or under different statement text.'],
+        todo: ['Check the lender\'s website. A payment 30 or more days late can be reported to credit bureaus.']
+      },
+      strategy: {
+        title: 'Which debt to pay first',
+        body: ['Avalanche: pay the minimum on everything, and put extra money on the highest interest rate first. This saves the most interest.',
+          'Snowball: put extra money on the smallest balance first. You pay a little more interest, but you clear whole debts sooner.',
+          'Research on this is mixed. A study by Gal and McShane (Journal of Marketing Research, 2012) found that closing out individual accounts was linked to paying off more debt overall. The math favours avalanche. Pick the one you will stick with.']
+      }
+    },
+    research: [
+      { h: 'How Hearth finds subscriptions',
+        p: 'It groups charges by merchant, measures the gaps between them, and looks for a steady weekly, monthly, quarterly or yearly rhythm with a steady amount. Rent, utilities, insurance and loan payments are kept out of the subscription list.' },
+      { h: 'How "unusual" is decided',
+        p: 'Hearth uses a robust z-score: how far a charge is from the median, measured in units of the median absolute deviation. Iglewicz and Hoaglin (1993) suggest a cutoff near 3.5 for this score; Hearth uses 3 by default and lets you change it. It also requires a charge to be at least twice the usual amount, so ordinary variation isn\'t flagged.' },
+      { h: 'What people underestimate',
+        p: 'Surveys repeatedly find people underestimate what they spend on subscriptions. One widely reported 2022 survey by C+R Research found people guessed about $86 a month and actually spent about $219. Surveys like this are self-reported and not a precise measure, but the direction is consistent.' },
+      { h: 'What Hearth cannot know',
+        p: 'It sees only the statements you import. It cannot tell whether you use a service, and it can\'t see accounts you haven\'t added. Treat every flag as a question to check, not a verdict.' }
+    ],
+    sources: [
+      ['Consumer Financial Protection Bureau: credit cards', 'https://www.consumerfinance.gov/consumer-tools/credit-cards/'],
+      ['Consumer Financial Protection Bureau: debt collection and paying down debt', 'https://www.consumerfinance.gov/consumer-tools/debt-collection/'],
+      ['Google Play Help: cancel, pause or change a subscription', 'https://support.google.com/googleplay/answer/7018481'],
+      ['Gal, D. and McShane, B. (2012). Can small victories help win the war? Journal of Marketing Research 49(4).', ''],
+      ['Iglewicz, B. and Hoaglin, D. (1993). How to Detect and Handle Outliers. ASQC Quality Press.', '']
+    ]
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Hearth UI. All data stays in this browser/app (localStorage key below). */
+(function () {
+  'use strict';
+  var E = window.HearthEngine, C = window.HearthCSV, T = window.HearthContent;
+  var KEY = 'hearth.v1';                    // never rename: user data lives here
+  var NATIVE = window.HearthNative || null; // injected by the iOS/Android shells; absent on the web
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+  // ------------------------------------------------------------------ icons (small inline SVGs)
+  var I = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    repeat: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
+    debt: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    bills: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+    alert: '<path d="M12 3l10 18H2zM12 10v5M12 18v.5"/>',
+    more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+    leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    dup: '<rect x="4" y="4" width="11" height="11" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2"/>',
+    fee: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'
+  };
+  function icon(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[n] || '') + '</svg>'; }
+
+  // ------------------------------------------------------------------ helpers
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(x, cents) {
+    if (x == null || isNaN(x)) return '–';
+    var v = Math.abs(x), s = v.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+    return (x < 0 ? '-' : '') + '$' + s;
+  }
+  function monthName(m, short) {
+    if (!m) return '';
+    var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 1));
+    return d.toLocaleDateString('en-US', { month: short ? 'short' : 'long', year: short ? undefined : 'numeric', timeZone: 'UTC' });
+  }
+  function dateLabel(iso) {
+    if (!iso) return '';
+    var d = new Date(iso + 'T00:00:00Z');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function years(m) { if (m == null) return 'never'; if (m < 12) return m + ' mo'; var y = Math.floor(m / 12), r = m % 12; return y + ' yr' + (r ? ' ' + r + ' mo' : ''); }
+  var CAD = { weekly: 'week', biweekly: '2 weeks', monthly: 'month', quarterly: '3 months', semiannual: '6 months', annual: 'year' };
+  var HUES = [258, 330, 18, 160, 205, 290, 40, 190];
+  function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return HUES[h % HUES.length]; }
+  function avatar(name) {
+    var h = hue(name), ch = (name.replace(/[^A-Za-z0-9]/g, '')[0] || '?').toUpperCase();
+    return '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + h + ' 70% 55%),hsl(' + ((h + 40) % 360) + ' 75% 45%))" aria-hidden="true">' + esc(ch) + '</div>';
+  }
+  function haptic(kind) { try { NATIVE && NATIVE.haptic && NATIVE.haptic(kind || 'light'); } catch (e) { /* optional */ } }
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  // ------------------------------------------------------------------ state
+  function defaults() {
+    return { v: 1, sample: false, txns: [], imports: [],
+      cfg: { debts: [], known_subscriptions: [], large_purchase_threshold: 250 },
+      settings: { level: 1, theme: 'system', sensitivity: 3, alerts: false },
+      decisions: {}, dismissed: {} };
+  }
+  function migrate(s) {
+    var d = defaults();
+    if (!s || typeof s !== 'object') return d;
+    var out = Object.assign(defaults(), s);
+    out.cfg = Object.assign(d.cfg, s.cfg || {});
+    out.settings = Object.assign(defaults().settings, s.settings || {});
+    // Old level strings -> numbers.
+    if (typeof out.settings.level === 'string') out.settings.level = { beginner: 1, intermediate: 2, advanced: 3 }[out.settings.level.toLowerCase()] || 1;
+    out.settings.level = Math.min(3, Math.max(1, +out.settings.level || 1));
+    if (!Array.isArray(out.txns)) out.txns = [];
+    out.txns = out.txns.filter(function (t) { return t && typeof t.date === 'string' && typeof t.amount === 'number'; });
+    out.decisions = out.decisions || {}; out.dismissed = out.dismissed || {};
+    out.v = 1;
+    return out;
+  }
+  function loadState() {
+    try { var raw = localStorage.getItem(KEY); if (raw) return migrate(JSON.parse(raw)); } catch (e) { /* storage unavailable */ }
+    return null;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save on this device. Your changes will be lost when you close Hearth.'); }
+    pushNative();
+  }
+  function sampleState() {
+    var s = defaults(), parsed = C.parseCSV(window.HEARTH_SAMPLE.csv, 'Checking', false);
+    s.txns = parsed.transactions; s.sample = true;
+    s.cfg = JSON.parse(JSON.stringify(window.HEARTH_SAMPLE.config));
+    s.imports = [{ name: 'Sample statements', rows: s.txns.length, at: new Date().toISOString().slice(0, 10) }];
+    return s;
+  }
+  var S = loadState() || sampleState();
+
+  // ------------------------------------------------------------------ analysis (cached)
+  var R = null;
+  function cfgForEngine() {
+    var kept = Object.keys(S.decisions).filter(function (k) { return S.decisions[k].state === 'keep'; }).map(function (k) { return k.toLowerCase(); });
+    return { debts: S.cfg.debts, large_purchase_threshold: +S.cfg.large_purchase_threshold || 250,
+      known_subscriptions: (S.cfg.known_subscriptions || []).concat(kept) };
+  }
+  function analyse() {
+    if (R) return R;
+    var t = S.txns, cfg = cfgForEngine();
+    R = { ov: E.overview(t), subs: E.findSubscriptions(t, cfg), debts: E.trackDebts(t, cfg),
+      cmp: E.compareRecurring(t, S.bills && S.bills.a, S.bills && S.bills.b), unusual: E.findUnusual(t, cfg, +S.settings.sensitivity || 3, 90),
+      recurring: E.findRecurring(t, 2) };
+    // Cancelled but still charging: a charge after the day the user said they were cancelling (+3 days grace).
+    R.stillCharging = [];
+    R.subs.subscriptions.forEach(function (s) {
+      var d = S.decisions[s.merchant];
+      if (d && d.state === 'cancel' && E.dayNum(s.last_charge) > E.dayNum(d.at) + 3) R.stillCharging.push(s);
+    });
+    return R;
+  }
+  function changed() { R = null; save(); render(); }
+  function subState(s) { var d = S.decisions[s.merchant]; return d ? d.state : null; }
+  function verdict(s) {
+    var st = subState(s);
+    if (st === 'keep') return ['ok', 'Keeping'];
+    if (st === 'cancel') return ['info', 'Cancelling'];
+    if (!s.active) return ['muted', 'Stopped'];
+    if (s.forgotten_score >= 4) return ['review', 'Review'];
+    if (s.forgotten_score >= 2) return ['check', 'Check'];
+    return ['ok', 'Looks fine'];
+  }
+  function reviewList() {
+    return analyse().subs.subscriptions.filter(function (s) { return s.active && !subState(s) && s.forgotten_score >= 4; });
+  }
+  function unusualItems() {
+    var u = analyse().unusual, items = [];
+    u.possible_duplicate_charges.forEach(function (d) { items.push({ kind: 'dup', key: 'dup|' + d.merchant + '|' + d.dates.join('|') + '|' + d.amount, d: d }); });
+    u.new_merchants_large_charges.forEach(function (d) { items.push({ kind: 'new', key: 'new|' + d.merchant + '|' + d.date + '|' + d.amount, d: d }); });
+    u.outlier_transactions.forEach(function (d) { items.push({ kind: 'out', key: 'out|' + d.merchant + '|' + d.date + '|' + d.amount, d: d }); });
+    u.category_spikes.forEach(function (d) { items.push({ kind: 'spike', key: 'spike|' + d.category + '|' + d.month, d: d }); });
+    u.fees_and_interest.forEach(function (d) { items.push({ kind: 'fee', key: 'fee|' + d.description + '|' + d.date + '|' + d.amount, d: d }); });
+    // A duplicate pair also shows up as an outlier/new merchant; keep one card per charge.
+    var seen = new Set();
+    return items.filter(function (it) {
+      if (S.dismissed[it.key]) return false;
+      var id = it.kind === 'dup' ? it.d.merchant + '|' + it.d.dates[0] : it.kind === 'spike' ? it.key : it.d.merchant + '|' + it.d.date;
+      // The duplicate card stands for both charges (dismissed or not), so don't flag them again separately.
+      if (it.kind === 'out' || it.kind === 'new') {
+        var dupHit = analyse().unusual.possible_duplicate_charges.some(function (p) { return p.merchant === it.d.merchant && p.dates.indexOf(it.d.date) >= 0; });
+        if (dupHit) return false;
+      }
+      if (seen.has(id)) return false; seen.add(id); return true;
+    });
+  }
+
+  // ------------------------------------------------------------------ charts
+  function barsChart(monthly) {
+    var data = monthly.slice(-6), W = 340, H = 170, pl = 40, pb = 22, pt = 10;
+    var max = Math.max.apply(null, data.map(function (m) { return Math.max(m.income, m.spending); }).concat([1]));
+    var step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
+    if (nice / step > 5) step *= 2;
+    var cw = (W - pl) / data.length, bw = Math.min(16, cw / 3), y = function (v) { return pt + (H - pt - pb) * (1 - v / nice); };
+    var g = '';
+    for (var v = 0; v <= nice + 1e-6; v += step) {
+      g += '<line class="grid" x1="' + pl + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (pl - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (v >= 1000 ? (v / 1000) + 'k' : v) + '</text>';
+    }
+    data.forEach(function (m, i) {
+      var cx = pl + cw * i + cw / 2;
+      g += '<rect x="' + (cx - bw - 1) + '" y="' + y(m.income) + '" width="' + bw + '" height="' + (y(0) - y(m.income)) + '" rx="3" fill="var(--bar-in)"><title>Money in ' + fmt(m.income) + '</title></rect>';
+      g += '<rect x="' + (cx + 1) + '" y="' + y(m.spending) + '" width="' + bw + '" height="' + (y(0) - y(m.spending)) + '" rx="3" fill="var(--bar-out)"><title>Spending ' + fmt(m.spending) + '</title></rect>';
+      g += '<text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle">' + monthName(m.month, true) + '</text>';
+    });
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Money in and spending by month">' + g + '</svg>';
+  }
+  function payoffChart(a, b) {
+    if (!a && !b) return '';
+    var W = 340, H = 150, pl = 44, pb = 22, pt = 8, sa = a || [], sb = b || [];
+    var n = Math.max(sa.length, sb.length) - 1, max = Math.max(sa[0] || 0, sb[0] || 0, 1);
+    if (n < 1) return '';
+    var x = function (i) { return pl + (W - pl - 6) * i / n; }, y = function (v) { return pt + (H - pt - pb) * (1 - v / max); };
+    function path(s) { if (!s.length) return ''; var step = Math.max(1, Math.floor(s.length / 120)), d = ''; for (var i = 0; i < s.length; i += step) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(s[i]).toFixed(1); d += 'L' + x(s.length - 1).toFixed(1) + ' ' + y(0).toFixed(1); return d; }
+    var g = '';
+    [0, .5, 1].forEach(function (f) { g += '<line class="grid" x1="' + pl + '" x2="' + W + '" y1="' + y(max * f) + '" y2="' + y(max * f) + '"/><text x="' + (pl - 6) + '" y="' + (y(max * f) + 4) + '" text-anchor="end">' + (max * f >= 1000 ? Math.round(max * f / 100) / 10 + 'k' : Math.round(max * f)) + '</text>'; });
+    var ticks = n > 48 ? 12 : n > 18 ? 6 : 3;
+    for (var t = 0; t <= n; t += ticks) g += '<text x="' + x(t) + '" y="' + (H - 5) + '" text-anchor="middle">' + (t === 0 ? 'now' : (t >= 12 && t % 12 === 0 ? (t / 12) + 'y' : t + 'm')) + '</text>';
+    if (sa.length) g += '<path d="' + path(sa) + 'L' + x(0) + ' ' + y(0) + 'Z" fill="var(--bar-out)" opacity=".12"/><path d="' + path(sa) + '" fill="none" stroke="var(--bar-out)" stroke-width="2.5"/>';
+    if (sb.length) g += '<path d="' + path(sb) + '" fill="none" stroke="var(--mint)" stroke-width="2.5" stroke-dasharray="5 4"/>';
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Balance over time">' + g + '</svg>';
+  }
+  function sparkline(vals) {
+    if (vals.length < 2) return '';
+    var W = 90, H = 26, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), rng = mx - mn || 1;
+    var pts = vals.map(function (v, i) { return (i * (W - 4) / (vals.length - 1) + 2).toFixed(1) + ',' + (H - 3 - (v - mn) / rng * (H - 6)).toFixed(1); });
+    var last = pts[pts.length - 1].split(',');
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--ember-2)" stroke-width="2" stroke-linejoin="round"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="3" fill="var(--ember-2)"/></svg>';
+  }
+  function ring(frac) {
+    var r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
+    return '<svg class="ring" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="' + r + '" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="11"/>' +
+      '<circle class="arc" cx="56" cy="56" r="' + r + '" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(1) + '" transform="rotate(-90 56 56)"/>' +
+      '<text x="56" y="56" text-anchor="middle" font-size="24">' + Math.round(f * 100) + '%</text><text x="56" y="74" text-anchor="middle" font-size="10" font-weight="600" opacity=".85">of subs</text></svg>';
+  }
+
+  // ------------------------------------------------------------------ views
+  function sampleBanner() {
+    if (!S.sample) return '';
+    return '<div class="banner"><span class="grow"><b>Sample data.</b> These are made-up statements so you can see what Hearth finds. Nothing here is yours.</span>' +
+      '<button class="btn primary" data-act="import">Import my statements</button></div>';
+  }
+  function emptyData() {
+    return '<div class="card empty">' + icon('upload') + '<h2>Add your statements</h2><p>Download CSV files from your bank and card websites and import them here. Everything stays on this device.</p>' +
+      '<div class="btns"><button class="btn primary" data-act="import">Import CSV files</button><button class="btn" data-act="sample">Try sample data</button></div></div>';
+  }
+
+  function viewHome() {
+    if (!S.txns.length) return emptyData();
+    var A = analyse(), ov = A.ov, subs = A.subs, rev = reviewList(), lvl = S.settings.level;
+    var revAnnual = rev.reduce(function (a, s) { return a + s.annualized_cost; }, 0);
+    var dups = unusualItems().filter(function (i) { return i.kind === 'dup'; });
+    var dupTotal = dups.reduce(function (a, i) { return a + i.d.amount; }, 0);
+    var feeTotal = A.unusual.fees_and_interest.reduce(function (a, f) { return a - f.amount; }, 0);
+    var atStake = revAnnual + dupTotal + feeTotal;
+    var cancelled = subs.subscriptions.filter(function (s) { return subState(s) === 'cancel'; });
+    var savedYr = cancelled.reduce(function (a, s) { return a + (S.decisions[s.merchant].annual || s.annualized_cost); }, 0);
+    var frac = subs.active_annual_cost ? revAnnual / subs.active_annual_cost : 0;
+
+    var h = sampleBanner();
+    h += '<div class="hero"><div class="hero-grid"><div><div class="eyebrow">Worth a look this year</div><div class="big num" id="atStake">' + fmt(atStake) + '</div>' +
+      '<p class="sub">' + (rev.length ? rev.length + ' subscription' + (rev.length > 1 ? 's' : '') + ' to review' : 'No subscriptions need review') +
+      (dups.length ? ', ' + dups.length + ' possible duplicate charge' + (dups.length > 1 ? 's' : '') : '') + (feeTotal ? ', ' + fmt(feeTotal) + ' in fees' : '') + '.</p></div>' + ring(frac) + '</div>' +
+      '<div class="hero-stats"><div class="hero-stat"><b class="num">' + fmt(subs.active_monthly_cost) + '</b>subscriptions / month</div>' +
+      '<div class="hero-stat"><b class="num">' + subs.active_count + '</b>active subscriptions</div>' +
+      (savedYr ? '<div class="hero-stat"><b class="num">' + fmt(savedYr) + '</b>cut per year</div>' : '') + '</div></div>';
+
+    // Actions, most valuable first
+    var acts = [];
+    A.stillCharging.forEach(function (s) { acts.push({ ico: 'alert', tone: 'bad', t: s.merchant + ' charged you after you cancelled', d: 'Last charge ' + dateLabel(s.last_charge) + '. Check that the cancellation went through.', amt: fmt(s.latest_amount, true), go: 'subs' }); });
+    if (dups.length) acts.push({ ico: 'dup', tone: 'bad', t: 'Possible duplicate charge' + (dups.length > 1 ? 's' : ''), d: dups.map(function (i) { return i.d.merchant; }).join(', '), amt: fmt(dupTotal, true), go: 'unusual' });
+    if (rev.length) acts.push({ ico: 'repeat', tone: 'ember', t: 'Review ' + rev.length + ' subscription' + (rev.length > 1 ? 's' : ''), d: rev.slice(0, 3).map(function (s) { return s.merchant; }).join(', ') + (rev.length > 3 ? '…' : ''), amt: fmt(revAnnual) + '/yr', go: 'subs' });
+    A.debts.debts.forEach(function (d) {
+      if (d.flags.indexOf('never') >= 0) acts.push({ ico: 'debt', tone: 'bad', t: d.name + ': balance isn\'t going down', d: 'Payments are below the monthly interest.', amt: fmt(d.estimated_monthly_interest) + '/mo', go: 'debt' });
+      else if (d.flags.indexOf('minimum') >= 0 && d.if_paid_100_more_per_month) acts.push({ ico: 'debt', tone: 'warn', t: 'Pay $100 more on ' + d.name, d: 'Debt-free ' + years(d.payoff_months_at_current_pace - d.if_paid_100_more_per_month.payoff_months) + ' sooner.', amt: 'save ' + fmt(d.if_paid_100_more_per_month.interest_saved), go: 'debt' });
+      if (d.flags.indexOf('missed') >= 0) acts.push({ ico: 'clock', tone: 'warn', t: 'No ' + d.name + ' payment found', d: d.months_with_no_payment.map(function (m) { return monthName(m); }).join(', '), amt: '', go: 'debt' });
+    });
+    if (A.cmp && !A.cmp.error && A.cmp.total_recurring.change > 5) acts.push({ ico: 'bills', tone: 'warn', t: 'Bills went up in ' + monthName(A.cmp.month_b), d: (A.cmp.items[0] ? A.cmp.items[0].merchant + ' changed the most.' : ''), amt: '+' + fmt(A.cmp.total_recurring.change, true), go: 'bills' });
+    var others = unusualItems().filter(function (i) { return i.kind === 'new' || i.kind === 'out'; });
+    if (others.length) acts.push({ ico: 'spark', tone: 'sky', t: others.length + ' unusual charge' + (others.length > 1 ? 's' : ''), d: 'Larger than usual or at a new merchant.', amt: '', go: 'unusual' });
+    if (feeTotal) acts.push({ ico: 'fee', tone: 'warn', t: 'Fees and interest charged', d: 'Ask your bank to waive them.', amt: fmt(feeTotal, true), go: 'unusual' });
+    if (!A.debts.debts.length && A.debts.unconfigured_debt_payments.length) acts.push({ ico: 'debt', tone: 'sky', t: 'Track your debt payments', d: 'Hearth found payments to ' + A.debts.unconfigured_debt_payments.slice(0, 2).map(function (o) { return o.merchant; }).join(' and ') + '.', amt: '', go: 'debt' });
+
+    h += '<div class="section-head"><h2>What to do next</h2><span class="mute small">' + acts.length + ' item' + (acts.length === 1 ? '' : 's') + '</span></div>';
+    if (!acts.length) h += '<div class="card empty">' + icon('leaf') + '<p>Nothing needs attention right now.</p></div>';
+    h += '<div class="stack">' + acts.slice(0, lvl === 1 ? 5 : 8).map(function (a) {
+      return '<button class="action" data-go="' + a.go + '"><span class="ico ' + a.tone + '">' + icon(a.ico) + '</span><span class="wrap"><b>' + esc(a.t) + '</b><br><span class="mute small">' + esc(a.d) + '</span></span><span class="amount ' + (a.tone === 'ember' || a.tone === 'bad' ? 'ember' : '') + ' num">' + esc(a.amt) + '</span></button>';
+    }).join('') + '</div>';
+
+    // Upcoming charges
+    var ref = E.dayNum(ov.date_range[1]), today = E.dayNum(new Date().toISOString().slice(0, 10));
+    var base = today > ref && today - ref < 60 ? today : ref;
+    var up = A.recurring.filter(function (r) { return r.active && r.next_expected && E.dayNum(r.next_expected) >= base && E.dayNum(r.next_expected) - base <= 31; })
+      .sort(function (a, b) { return a.next_expected < b.next_expected ? -1 : 1; });
+    if (up.length) {
+      h += '<div class="card"><div class="row between"><h3>Coming up</h3><span class="mute small">next 31 days</span></div><div class="list">' + up.slice(0, 7).map(function (r) {
+        var days = E.dayNum(r.next_expected) - base;
+        return '<div class="tx"><span class="wrap"><b>' + esc(r.merchant) + '</b> <span class="mute small">' + (days === 0 ? 'today' : 'in ' + days + ' day' + (days > 1 ? 's' : '')) + '</span></span><span class="amount num">' + fmt(r.latest_amount, true) + '</span></div>';
+      }).join('') + '</div></div>';
+    }
+
+    // Money in vs out
+    h += '<div class="card"><div class="row between wrapit"><h3>Money in and out</h3><div class="legend"><span><i style="background:var(--bar-in)"></i>In</span><span><i style="background:var(--bar-out)"></i>Spending</span></div></div>' + barsChart(ov.monthly) +
+      '<p class="mute small">' + esc(dateLabel(ov.date_range[0])) + ' to ' + esc(dateLabel(ov.date_range[1])) + ' · ' + ov.transactions + ' transactions · ' + ov.accounts.length + ' account' + (ov.accounts.length === 1 ? '' : 's') + '. Transfers between your accounts are left out.</p></div>';
+
+    // Category bars
+    var cats = Object.keys(ov.spending_by_category), total = cats.reduce(function (a, c) { return a + ov.spending_by_category[c]; }, 0);
+    if (cats.length) {
+      h += '<div class="card"><h3>Where it went</h3><div class="stack" style="margin-top:10px">' + cats.slice(0, lvl === 1 ? 5 : 9).map(function (c) {
+        var v = ov.spending_by_category[c], p = total ? v / total : 0;
+        return '<div class="cat-row"><span class="wrap">' + esc(c) + '</span><span class="num mute small">' + fmt(v) + ' · ' + Math.round(p * 100) + '%</span><div class="cat-bar"><span style="width:' + (p * 100).toFixed(1) + '%;background:hsl(' + hue(c) + ' 70% 55%)"></span></div></div>';
+      }).join('') + '</div></div>';
+    }
+    return h;
+  }
+
+  var subFilter = 'review';
+  function subCard(s) {
+    var v = verdict(s), st = subState(s), lvl = S.settings.level;
+    var amounts = S.txns.filter(function (t) { return t.merchant === s.merchant && t.amount < 0; }).map(function (t) { return -t.amount; });
+    var reasons = lvl === 1 ? s.flags.map(function (f) { return T.flags[f] ? T.flags[f].title + '.' : ''; }).filter(Boolean) : s.reasons;
+    var h = '<article class="card sub" data-merchant="' + esc(s.merchant) + '"><div class="sub-top">' + avatar(s.merchant) +
+      '<div class="wrap"><h3>' + esc(s.merchant) + '</h3><div class="mono l2">' + esc(s.example_description) + '</div><div class="mute small">' + esc(s.category) + '</div></div>' +
+      '<div style="text-align:right"><div class="amount num">' + fmt(s.latest_amount, true) + '</div><div class="mute small">per ' + CAD[s.cadence] + '</div></div></div>';
+    h += '<div class="row between wrapit"><span class="pill ' + v[0] + '">' + v[1] + '</span>' +
+      '<span class="mute small num l2">' + (s.active ? fmt(s.annualized_cost) + ' a year' : 'last charged ' + dateLabel(s.last_charge)) + '</span>' +
+      '<span class="l3 mute small num">score ' + s.forgotten_score + ' · ' + s.occurrences + ' charges · ±' + s.amount_variation_pct + '%</span>' + (lvl > 1 ? sparkline(amounts) : '') + '</div>';
+    if (R.stillCharging.indexOf(s) >= 0) h += '<p class="state-note cancel">Charged again on ' + dateLabel(s.last_charge) + ', after you marked it as cancelling.</p>';
+    if (reasons.length && !st) h += '<ul class="reasons">' + reasons.map(function (r) { return '<li>' + icon('flag') + '<span>' + esc(r) + '</span></li>'; }).join('') + '</ul>';
+    if (st === 'keep') h += '<p class="state-note keep">You use this. Hearth won\'t flag it as unknown.</p>';
+    if (st === 'cancel') h += '<p class="state-note cancel">Cancelling. ' + fmt(S.decisions[s.merchant].annual || s.annualized_cost) + ' a year back in your pocket once it stops.</p>';
+    h += '<div class="btns">' + (st ? '<button class="btn ghost" data-act="undo">Undo</button>' :
+      '<button class="btn" data-act="keep">' + icon('check').replace('<svg', '<svg width="16" height="16" style="vertical-align:-3px"') + ' I use this</button><button class="btn ember" data-act="cancel">I\'ll cancel it</button>') +
+      '<button class="btn ghost" data-act="details">Go deeper</button></div></article>';
+    return h;
+  }
+  function viewSubs() {
+    if (!S.txns.length) return emptyData();
+    var A = analyse(), all = A.subs.subscriptions;
+    var groups = {
+      review: all.filter(function (s) { return s.active && !subState(s) && s.forgotten_score >= 2; }),
+      active: all.filter(function (s) { return s.active; }),
+      keep: all.filter(function (s) { return subState(s) === 'keep'; }),
+      cancel: all.filter(function (s) { return subState(s) === 'cancel'; }),
+      stopped: all.filter(function (s) { return !s.active; })
+    };
+    var labels = { review: 'To review', active: 'All active', keep: 'Keeping', cancel: 'Cancelling', stopped: 'Stopped' };
+    var h = sampleBanner() + '<div class="section-head"><h2>Subscriptions</h2><span class="mute num">' + fmt(A.subs.active_monthly_cost) + '/mo · ' + fmt(A.subs.active_annual_cost) + '/yr</span></div>';
+    h += '<div class="chips" role="group" aria-label="Filter subscriptions">' + Object.keys(labels).map(function (k) {
+      return '<button class="chip" data-filter="' + k + '" aria-pressed="' + (subFilter === k) + '">' + labels[k] + ' · ' + groups[k].length + '</button>';
+    }).join('') + '</div>';
+    var list = groups[subFilter];
+    if (!list.length) h += '<div class="card empty">' + icon('leaf') + '<p>' + (subFilter === 'review' ? 'Nothing left to review. Nice work.' : 'Nothing here yet.') + '</p></div>';
+    h += list.map(subCard).join('');
+    if (A.subs.possible_annual_plans.length && (subFilter === 'review' || subFilter === 'active')) {
+      h += '<div class="card"><h3>Possible yearly plans</h3><p class="mute small">Charged once in your data at a subscription-type merchant. These may renew a year later.</p><div class="list">' +
+        A.subs.possible_annual_plans.map(function (p) { return '<div class="tx"><span class="wrap"><b>' + esc(p.merchant) + '</b><br><span class="mute small">Paid ' + dateLabel(p.date) + ' · may renew around ' + dateLabel(p.renews_around) + '</span></span><span class="amount num">' + fmt(-p.amount, true) + '</span></div>'; }).join('') + '</div></div>';
+    }
+    h += '<div class="card flat"><h3>How to cancel</h3><ul class="reasons" style="margin-top:8px">' + T.cancelHowTo.map(function (t) { return '<li>' + icon('check') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>';
+    return h;
+  }
+
+  var extra = {};
+  function debtCard(d, i) {
+    var lvl = S.settings.level, ex = extra[d.name] || 0, h = '<article class="card stack" data-debt="' + i + '">';
+    h += '<div class="row between wrapit"><div class="wrap"><h3>' + esc(d.name) + '</h3><span class="mute small">' + esc(d.kind || 'Debt') + (d.apr != null ? ' · ' + d.apr + '% APR' : '') + '</span></div>' +
+      '<div style="text-align:right"><div class="amount num">' + (d.balance ? fmt(d.balance) : '–') + '</div><div class="mute small">balance</div></div></div>';
+    h += '<div class="kpis"><div class="kpi"><b>' + fmt(d.average_monthly_payment) + '</b><span>avg payment / mo</span></div>' +
+      '<div class="kpi"><b>' + (d.balance && d.apr != null ? years(d.payoff_months_at_current_pace) : '–') + '</b><span>to pay off at this pace</span></div>' +
+      '<div class="kpi"><b>' + (d.estimated_monthly_interest != null ? fmt(d.estimated_monthly_interest) : '–') + '</b><span>interest this month</span></div></div>';
+    var months = Object.keys(d.monthly_payments);
+    if (months.length) {
+      h += '<div class="month-dots" aria-label="Payments by month">' + months.map(function (m) {
+        var v = d.monthly_payments[m], cls = v <= 0 ? 'miss' : d.minimum_payment && v < d.minimum_payment - 0.01 ? 'under' : 'paid';
+        return '<span class="mdot" title="' + monthName(m) + ': ' + fmt(v, true) + '"><i class="' + cls + '">' + icon(cls === 'miss' ? 'x' : cls === 'under' ? 'alert' : 'check') + '</i>' + monthName(m, true) + '</span>';
+      }).join('') + '</div>';
+    }
+    if (d.notes.length) h += '<ul class="reasons">' + d.notes.map(function (n) { return '<li>' + icon('flag') + '<span>' + esc(n.replace(/\b(\d{4}-\d{2})\b/g, function (m) { return monthName(m, true) + ' ' + m.slice(0, 4); })) + '</span></li>'; }).join('') + '</ul>';
+    if (d.balance && d.apr != null && d.average_monthly_payment > 0) {
+      var cur = E.payoff(d.balance, d.apr, d.average_monthly_payment), alt = E.payoff(d.balance, d.apr, d.average_monthly_payment + ex);
+      var saved = cur[1] != null && alt[1] != null ? cur[1] - alt[1] : null, sooner = cur[0] != null && alt[0] != null ? cur[0] - alt[0] : null;
+      h += '<div class="slider-wrap"><label class="field" for="ex-' + i + '">Pay more each month: <span class="num" style="color:var(--ink)">+' + fmt(ex) + '</span></label>' +
+        '<input type="range" id="ex-' + i + '" min="0" max="' + Math.max(500, Math.ceil(d.balance / 20 / 50) * 50) + '" step="25" value="' + ex + '" data-extra="' + esc(d.name) + '">' +
+        '<p class="small" data-extra-out="' + i + '">' + (ex ? (alt[0] == null ? 'Still not enough to cover the interest.' : 'Debt-free in <b>' + years(alt[0]) + '</b>' + (sooner != null ? ', <b class="delta-down">' + years(sooner) + ' sooner</b>' : '') + (saved != null ? ', saving <b class="delta-down">' + fmt(saved) + '</b> in interest.' : '.')) : (cur[0] == null ? 'At this pace the balance never goes down. Move the slider to find a payment that works.' : 'At this pace you pay ' + fmt(cur[1]) + ' in interest. Move the slider to see what paying more saves.')) + '</p></div>';
+      h += payoffChart(cur[2], ex ? alt[2] : null) + '<div class="legend"><span><i style="background:var(--bar-out)"></i>Current pace</span>' + (ex ? '<span><i style="background:var(--mint)"></i>With +' + fmt(ex) + '</span>' : '') + '</div>';
+    } else if (!d.balance || d.apr == null) {
+      h += '<p class="mute small">Add the balance and interest rate to see a payoff timeline.</p>';
+    }
+    if (lvl >= 3 && d.last_payment) h += '<p class="mono">Matches "' + esc((S.cfg.debts[i].match || []).join('", "')) + '" · last payment ' + esc(d.last_payment.date) + ' ' + fmt(-d.last_payment.amount, true) + ' · ' + d.payments_found + ' payments found</p>';
+    h += '<div class="btns"><button class="btn" data-act="edit-debt">Edit</button>' + (d.flags.length ? '<button class="btn ghost" data-act="debt-info" data-flag="' + d.flags[0] + '">Go deeper</button>' : '') + '</div></article>';
+    return h;
+  }
+  function viewDebt() {
+    if (!S.txns.length) return emptyData();
+    var A = analyse(), D = A.debts, h = sampleBanner();
+    h += '<div class="section-head"><h2>Debt</h2><span class="mute num">' + (D.total_known_balance ? fmt(D.total_known_balance) + ' owed' : '') + '</span></div>';
+    if (D.debts.length) {
+      h += '<div class="card"><div class="kpis"><div class="kpi"><b>' + fmt(D.total_paid_toward_debt) + '</b><span>paid toward debt in your data</span></div>' +
+        '<div class="kpi"><b>' + fmt(D.debts.reduce(function (a, d) { return a + (d.estimated_monthly_interest || 0); }, 0)) + '</b><span>interest per month</span></div>' +
+        '<div class="kpi"><b>' + fmt(D.interest_and_fees_total) + '</b><span>fees charged</span></div></div></div>';
+    }
+    h += D.debts.map(debtCard).join('');
+    if (D.debts.length > 1 && D.avalanche_order.length > 1) {
+      h += '<div class="card stack"><div class="row between"><h3>Which to pay first</h3><button class="btn ghost" data-act="debt-info" data-flag="strategy">Go deeper</button></div>' +
+        '<div class="grid2 collapse"><div class="kpi"><span>Saves the most interest</span><b style="font-size:.95rem">' + D.avalanche_order.map(esc).join(' → ') + '</b></div>' +
+        '<div class="kpi"><span>Clears whole debts soonest</span><b style="font-size:.95rem">' + D.snowball_order.map(esc).join(' → ') + '</b></div></div></div>';
+    }
+    if (D.unconfigured_debt_payments.length) {
+      h += '<div class="card"><h3>Payments that look like debt</h3><p class="mute small">Track one to see missed months and a payoff plan.</p><div class="list">' + D.unconfigured_debt_payments.map(function (o) {
+        return '<div class="tx"><span class="wrap"><b>' + esc(o.merchant) + '</b><br><span class="mute small">' + o.payments + ' payments · ' + fmt(o.total_paid) + ' total</span></span><button class="btn" data-act="track" data-merchant="' + esc(o.merchant) + '">Track</button></div>';
+      }).join('') + '</div></div>';
+    }
+    h += '<button class="btn primary" data-act="add-debt" style="justify-self:start">Add a debt</button>';
+    if (!D.debts.length && !D.unconfigured_debt_payments.length) h += '<p class="mute small">No loan or card payments found. Add a debt to track it.</p>';
+    return h;
+  }
+
+  function viewBills() {
+    if (!S.txns.length) return emptyData();
+    var A = analyse(), c = A.cmp, lvl = S.settings.level, h = sampleBanner() + '<div class="section-head"><h2>Bills, month over month</h2></div>';
+    if (c.error) return h + '<div class="card empty">' + icon('clock') + '<p>' + esc(c.error) + ' Import more months to compare.</p></div>';
+    var months = E.completeMonths(S.txns);
+    function sel(id, val) { return '<select id="' + id + '">' + months.map(function (m) { return '<option value="' + m + '"' + (m === val ? ' selected' : '') + '>' + monthName(m) + '</option>'; }).join('') + '</select>'; }
+    h += '<div class="card stack"><div class="grid2"><label class="field" for="billA">Compare<br>' + sel('billA', c.month_a) + '</label><label class="field" for="billB">with<br>' + sel('billB', c.month_b) + '</label></div>';
+    var ch = c.total_recurring.change;
+    h += '<div class="row between wrapit"><div><div class="mute small">Recurring bills</div><div class="amount num" style="font-size:1.5rem">' + fmt(c.total_recurring[c.month_b]) + '</div></div>' +
+      '<div style="text-align:right"><div class="mute small">vs ' + monthName(c.month_a, true) + '</div><div class="num ' + (ch > 0.5 ? 'delta-up' : ch < -0.5 ? 'delta-down' : '') + '" style="font-size:1.1rem">' + (ch > 0 ? '+' : '') + fmt(ch, true) + '</div></div></div></div>';
+    var rows = c.items.filter(function (r) { return lvl > 1 || r.status !== 'same'; });
+    var max = Math.max.apply(null, c.items.map(function (r) { return Math.max(r.a, r.b); }).concat([1]));
+    var st = { 'new': ['info', 'New'], missing: ['muted', 'Not charged'], changed: ['check', 'Changed'], same: ['ok', 'Same'] };
+    h += '<div class="card"><div class="legend" style="margin-bottom:6px"><span><i style="background:var(--faint)"></i>' + monthName(c.month_a, true) + '</span><span><i style="background:var(--ember-2)"></i>' + monthName(c.month_b, true) + '</span></div>';
+    if (!rows.length) h += '<p class="mute">Every recurring bill was the same in both months.</p>';
+    h += rows.map(function (r) {
+      return '<div class="cmp"><span class="wrap"><b>' + esc(r.merchant) + '</b> <span class="pill ' + st[r.status][0] + '">' + st[r.status][1] + '</span><br><span class="mute small">' + esc(r.category) +
+        (lvl > 1 && r.typical_month ? ' · usually ' + fmt(r.typical_month, true) : '') + '</span></span>' +
+        '<span class="num ' + (r.change > 0.5 ? 'delta-up' : r.change < -0.5 ? 'delta-down' : 'mute') + '">' + (r.change > 0 ? '+' : '') + fmt(r.change, true) + '</span>' +
+        '<div class="cmp-bars"><span style="width:' + (r.a / max * 100).toFixed(1) + '%;background:var(--faint)"></span><span style="width:' + (r.b / max * 100).toFixed(1) + '%;background:var(--ember-2)"></span></div></div>';
+    }).join('') + '</div>';
+    if (lvl > 1) {
+      var cats = Object.keys(c.by_category);
+      if (cats.length) h += '<div class="card"><h3>By category</h3><div class="list">' + cats.map(function (k) { var v = c.by_category[k]; return '<div class="tx"><span class="wrap">' + esc(k) + '</span><span class="num ' + (v.change > 0.5 ? 'delta-up' : v.change < -0.5 ? 'delta-down' : 'mute') + '">' + (v.change > 0 ? '+' : '') + fmt(v.change, true) + '</span></div>'; }).join('') + '</div></div>';
+    }
+    return h;
+  }
+
+  function viewUnusual() {
+    if (!S.txns.length) return emptyData();
+    var A = analyse(), items = unusualItems(), lvl = S.settings.level, h = sampleBanner();
+    h += '<div class="section-head"><h2>Unusual spending</h2><span class="mute small">' + dateLabel(A.unusual.window[0]) + ' to ' + dateLabel(A.unusual.window[1]) + '</span></div>';
+    if (lvl >= 3) h += '<div class="card"><label class="field" for="sens">Sensitivity: <span class="num" style="color:var(--ink)">' + S.settings.sensitivity + '</span> (lower finds more)</label><input type="range" id="sens" min="2" max="5" step="0.5" value="' + S.settings.sensitivity + '"></div>';
+    if (!items.length) return h + '<div class="card empty">' + icon('leaf') + '<p>Nothing unusual in the last 90 days.</p></div>';
+    var meta = { dup: ['dup', 'bad', 'Possible duplicate'], 'new': ['spark', 'sky', 'New merchant, large charge'], out: ['up', 'warn', 'Larger than usual'], spike: ['bills', 'warn', 'Category jumped'], fee: ['fee', 'warn', 'Fee or interest'] };
+    h += items.map(function (it) {
+      var d = it.d, m = meta[it.kind], title, sub, amt;
+      if (it.kind === 'dup') { title = d.merchant; sub = fmt(d.amount, true) + ' on ' + dateLabel(d.dates[0]) + ' and ' + dateLabel(d.dates[1]); amt = fmt(d.amount, true); }
+      else if (it.kind === 'spike') { title = d.category + ' in ' + monthName(d.month); sub = fmt(d.spent) + ' vs your average of ' + fmt(d.prior_average); amt = '+' + fmt(d.increase); }
+      else { title = it.kind === 'fee' ? d.description : d.merchant; sub = dateLabel(d.date) + (it.kind === 'out' ? ' · you usually spend ' + fmt(d.typical_amount, true) + (d.compared_to === 'category' ? ' in ' + d.category : ' here') : ''); amt = fmt(-d.amount, true); }
+      return '<article class="card stack" data-key="' + esc(it.key) + '" data-kind="' + it.kind + '"><div class="row"><span class="ico ' + m[1] + '">' + icon(m[0]) + '</span><div class="wrap" style="flex:1"><span class="pill ' + (m[1] === 'bad' ? 'review' : m[1] === 'sky' ? 'info' : 'check') + '">' + m[2] + '</span><h3 style="margin-top:4px">' + esc(title) + '</h3><span class="mute small">' + esc(sub) + '</span>' +
+        (lvl >= 3 && it.kind === 'out' ? '<div class="mono">robust z = ' + d.score + '</div>' : '') + (lvl >= 2 && d.description && it.kind !== 'fee' ? '<div class="mono l2">' + esc(d.description) + '</div>' : '') + '</div><span class="amount num">' + esc(amt) + '</span></div>' +
+        '<div class="btns"><button class="btn" data-act="dismiss">This is fine</button><button class="btn ghost" data-act="unusual-info">Go deeper</button></div></article>';
+    }).join('');
+    return h;
+  }
+
+  var confirmDelete = false;
+  function viewMore() {
+    var lvl = S.settings.level, h = '';
+    h += '<div class="section-head"><h2>Your statements</h2></div><div class="drop" id="drop">' + icon('upload') +
+      '<b>Import CSV files from your bank or card</b><span class="mute small">On your bank\'s website, look for Download or Export transactions, and choose CSV. You can pick several files at once. Re-importing the same months won\'t create duplicates.</span>' +
+      '<div class="btns" style="justify-content:center"><button class="btn primary" data-act="import">Choose files</button>' + (S.sample ? '' : '<button class="btn" data-act="sample">Load sample data</button>') + '</div></div>';
+    if (S.imports.length) h += '<div class="card"><h3>Imported</h3><div class="list">' + S.imports.map(function (f) { return '<div class="tx"><span class="wrap">' + esc(f.name) + (f.flipped ? ' <span class="pill info">signs flipped</span>' : '') + '</span><span class="mute small num">' + f.rows + ' rows</span></div>'; }).join('') + '</div><p class="mute small" style="margin-top:8px">' + S.txns.length + ' transactions on this device.</p></div>';
+
+    h += '<div class="section-head"><h2>Settings</h2></div><div class="card stack">';
+    h += '<div class="field"><span>Detail level</span><div class="seg" role="group" aria-label="Detail level">' + ['Beginner', 'Intermediate', 'Advanced'].map(function (n, i) { return '<button data-level="' + (i + 1) + '" aria-pressed="' + (lvl === i + 1) + '">' + n + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="field"><span>Theme</span><div class="seg" role="group" aria-label="Theme">' + [['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return '<button data-theme-set="' + t[0] + '" aria-pressed="' + (S.settings.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
+    if (NATIVE && NATIVE.scheduleAlerts) h += '<div class="field"><span>Remind me the day before a subscription charges</span><div class="seg" role="group" aria-label="Charge reminders"><button data-alerts="1" aria-pressed="' + !!S.settings.alerts + '">On</button><button data-alerts="0" aria-pressed="' + !S.settings.alerts + '">Off</button></div></div>';
+    h += '<label class="field" for="known">Subscriptions you know about (comma separated)<input id="known" value="' + esc((S.cfg.known_subscriptions || []).join(', ')) + '" placeholder="netflix, spotify"></label>';
+    h += '<label class="field l2" for="threshold">Flag first-time merchants above ($)<input id="threshold" inputmode="decimal" value="' + esc(S.cfg.large_purchase_threshold) + '"></label>';
+    h += '</div>';
+
+    h += '<div class="section-head"><h2>Backup</h2></div><div class="card stack"><p class="small">Make an encrypted backup to move Hearth to another phone or keep a copy. You choose the passphrase; without it nobody, including you, can open the backup.</p>' +
+      '<label class="field" for="pass">Passphrase<input id="pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>' +
+      '<div class="btns"><button class="btn primary" data-act="backup">Make backup</button><button class="btn" data-act="restore">Restore from backup</button></div>' +
+      '<div id="backupOut"></div></div>';
+
+    h += '<div class="section-head"><h2>Privacy</h2></div><div class="card stack"><div class="row"><span class="ico mint">' + icon('lock') + '</span><p class="small wrap">Hearth works on your device. Your transactions, debts and settings are stored only here. Hearth has no account, no ads, no tracking, and makes no network requests.</p></div>' +
+      '<button class="btn danger" data-act="delete" style="justify-self:start">' + (confirmDelete ? 'Tap again to delete everything' : 'Delete everything') + '</button></div>';
+
+    h += '<div class="section-head"><h2>About & research</h2></div><div class="card stack">' + T.research.map(function (r) { return '<div><h3>' + esc(r.h) + '</h3><p class="small mute">' + esc(r.p) + '</p></div>'; }).join('') +
+      '<div><h3>Sources</h3><ul class="src small">' + T.sources.map(function (s) { return '<li>' + (s[1] ? '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>' : esc(s[0])) + '</li>'; }).join('') + '</ul></div>' +
+      '<p class="mute small">Hearth gives general information, not financial, tax or legal advice.</p></div>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ sheets
+  function openSheet(title, html) {
+    var sh = $('#sheet');
+    sh.innerHTML = '<div class="grab"></div><div class="sheet-head"><h2 id="sheetTitle">' + esc(title) + '</h2><button class="btn ghost" data-act="close" aria-label="Close">' + icon('x').replace('<svg', '<svg width="18" height="18"') + '</button></div>' + html;
+    $('#scrim').hidden = false; lastFocus = document.activeElement; var b = $('[data-act="close"]', sh); b && b.focus();
+  }
+  var lastFocus = null;
+  function closeSheet() { $('#scrim').hidden = true; $('#sheet').innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function explain(c) {
+    var h = (c.body || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+    if (c.todo && c.todo.length) h += '<h4>What to do</h4><ul>' + c.todo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    return h;
+  }
+  function subDetails(s) {
+    var tx = S.txns.filter(function (t) { return t.merchant === s.merchant && t.amount < 0; }).slice().reverse();
+    var h = '<p class="mute">' + esc(s.category) + ' · ' + fmt(s.latest_amount, true) + ' per ' + CAD[s.cadence] + (s.active ? ' · ' + fmt(s.annualized_cost) + ' a year' : ' · stopped') + '</p>';
+    s.flags.forEach(function (f) { if (T.flags[f]) h += '<div class="card flat"><h3>' + esc(T.flags[f].title) + '</h3>' + explain(T.flags[f]) + '</div>'; });
+    if (!s.flags.length) h += '<p>Nothing about this charge stands out. It has a steady price and schedule.</p>';
+    h += '<h4>How to cancel</h4><ul>' + T.cancelHowTo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    h += '<h4>Charges (' + tx.length + ')</h4><div class="list">' + tx.slice(0, 24).map(function (t) { return '<div class="tx"><span class="wrap">' + dateLabel(t.date) + '<br><span class="mono">' + esc(t.description) + ' · ' + esc(t.account) + '</span></span><span class="num">' + fmt(-t.amount, true) + '</span></div>'; }).join('') + '</div>';
+    h += '<p class="mono l3">first ' + s.first_charge + ' · last ' + s.last_charge + ' · next ' + (s.next_expected || '–') + ' · variation ±' + s.amount_variation_pct + '% · price change ' + s.price_change_pct + '%</p>';
+    openSheet(s.merchant, h);
+  }
+  function debtForm(i, preset) {
+    var d = i != null ? S.cfg.debts[i] : (preset || { name: '', match: [], kind: 'Credit card' });
+    var kinds = ['Credit card', 'Auto loan', 'Student loan', 'Mortgage', 'Personal loan', 'Medical', 'Other'];
+    var h = '<form id="debtForm" class="stack" novalidate>' +
+      '<label class="field" for="dName">Name<input id="dName" required value="' + esc(d.name) + '" placeholder="Chase Visa"></label>' +
+      '<label class="field" for="dKind">Type<select id="dKind">' + kinds.map(function (k) { return '<option' + (String(d.kind).toLowerCase() === k.toLowerCase() ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field" for="dMatch">Words on your statement for this payment<input id="dMatch" value="' + esc((d.match || []).join(', ')) + '" placeholder="chase card payment"></label>' +
+      '<div class="grid2"><label class="field" for="dBal">Balance ($)<input id="dBal" inputmode="decimal" value="' + esc(d.balance == null ? '' : d.balance) + '"></label>' +
+      '<label class="field" for="dApr">Interest rate (APR %)<input id="dApr" inputmode="decimal" value="' + esc(d.apr == null ? '' : d.apr) + '"></label></div>' +
+      '<label class="field" for="dMin">Minimum payment ($)<input id="dMin" inputmode="decimal" value="' + esc(d.minimum_payment == null ? '' : d.minimum_payment) + '"></label>' +
+      '<p class="small mute" id="dErr" role="alert"></p><div class="btns"><button class="btn primary" type="submit">Save</button>' + (i != null ? '<button class="btn danger" type="button" data-act="remove-debt" data-i="' + i + '">Remove</button>' : '') + '</div></form>';
+    openSheet(i != null ? 'Edit debt' : 'Add a debt', h);
+    $('#debtForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var num = function (id) { var v = $(id).value.replace(/[$,%\s]/g, ''); return v === '' ? null : +v; };
+      var name = $('#dName').value.trim().slice(0, 60), bal = num('#dBal'), apr = num('#dApr'), min = num('#dMin');
+      var err = !name ? 'Give the debt a name.' : [bal, apr, min].some(function (v) { return v != null && (isNaN(v) || v < 0); }) ? 'Use positive numbers for balance, rate and minimum.' : apr != null && apr > 100 ? 'The interest rate looks too high. Enter it as a percent, like 22.9.' : '';
+      if (err) { $('#dErr').textContent = err; return; }
+      var match = $('#dMatch').value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+      var rec = { name: name, kind: $('#dKind').value, match: match.length ? match : [name.toLowerCase()], balance: bal, apr: apr, minimum_payment: min };
+      if (i != null) S.cfg.debts[i] = rec; else S.cfg.debts.push(rec);
+      closeSheet(); haptic('success'); toast('Saved ' + name); changed();
+    });
+  }
+
+  // ------------------------------------------------------------------ backup (AES-GCM, key from passphrase via PBKDF2)
+  function b64(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function unb64(s) { var bin = atob(s), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  function keyFrom(pass, salt) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 210000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  function makeBackup(pass) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return keyFrom(pass, salt).then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(S))); })
+      .then(function (ct) { return 'HEARTH1:' + b64(salt) + ':' + b64(iv) + ':' + b64(ct); });
+  }
+  function readBackup(text, pass) {
+    var p = String(text).trim().split(':');
+    if (p[0] !== 'HEARTH1' || p.length !== 4) return Promise.reject(new Error('format'));
+    return keyFrom(pass, unb64(p[1])).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p[2]) }, k, unb64(p[3])); })
+      .then(function (pt) { return migrate(JSON.parse(new TextDecoder().decode(pt))); });
+  }
+
+  // ------------------------------------------------------------------ import
+  function importFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    Promise.all(list.map(function (f) { return f.text().then(function (t) { return { name: f.name, text: t }; }); })).then(importTexts);
+  }
+  function importTexts(items) {
+    var base = S.sample ? [] : S.txns, msgs = [], all = [], imports = S.sample ? [] : S.imports.slice();
+    items.forEach(function (f) {
+      var acct = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Account';
+      var res = C.parseCSV(f.text, acct, 'auto');
+      if (!res.transactions.length) { msgs.push(f.name + ': ' + (res.warnings[0] || 'no transactions found')); return; }
+      all = all.concat(res.transactions);
+      imports.push({ name: f.name, rows: res.transactions.length, flipped: res.flipped, at: new Date().toISOString().slice(0, 10) });
+      res.warnings.forEach(function (w) { msgs.push(f.name + ': ' + w); });
+    });
+    if (!all.length) { openSheet('Nothing imported', '<p>' + msgs.map(esc).join('<br>') + '</p><p class="mute small">Hearth needs a CSV with a date column, a description column, and an amount (or debit and credit) column.</p>'); return; }
+    var wasSample = S.sample;
+    if (wasSample) { S.cfg = defaults().cfg; S.decisions = {}; S.dismissed = {}; }
+    var m = C.merge(base, all);
+    S.txns = m.transactions; S.sample = false; S.imports = imports;
+    haptic('success'); changed(); go('home');
+    toast('Added ' + m.added + ' transactions' + (m.skipped ? ', skipped ' + m.skipped + ' already imported' : '') + '.');
+    if (msgs.length) openSheet('Imported with notes', '<p>' + msgs.map(esc).join('<br>') + '</p>');
+  }
+
+  // ------------------------------------------------------------------ native bridge (no-op on the web)
+  function pushNative() {
+    if (!NATIVE) return;
+    try {
+      var A = analyse(), ref = E.dayNum(A.ov.date_range ? A.ov.date_range[1] : new Date().toISOString().slice(0, 10));
+      var up = (A.recurring || []).filter(function (r) { return r.active && r.next_expected; }).map(function (r) { return { date: r.next_expected, title: r.merchant, amount: r.latest_amount }; });
+      NATIVE.scheduleAlerts && NATIVE.scheduleAlerts(JSON.stringify(S.settings.alerts ? up.filter(function (u) { return E.dayNum(u.date) >= ref; }).slice(0, 30) : []));
+      NATIVE.setWidget && NATIVE.setWidget(JSON.stringify({ monthly: A.subs.active_monthly_cost, review: reviewList().length, next: up.sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 3) }));
+    } catch (e) { /* bridge is optional */ }
+  }
+
+  // ------------------------------------------------------------------ render & routing
+  var TABS = [['home', 'Home', 'home'], ['subs', 'Subs', 'repeat'], ['debt', 'Debt', 'debt'], ['bills', 'Bills', 'bills'], ['unusual', 'Unusual', 'alert'], ['more', 'More', 'more']];
+  var VIEWS = { home: viewHome, subs: viewSubs, debt: viewDebt, bills: viewBills, unusual: viewUnusual, more: viewMore };
+  var current = 'home';
+  function applyTheme() {
+    var t = S.settings.theme;
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+    document.body.className = 'lvl-' + S.settings.level;
+    $('#levelBtn').innerHTML = icon('spark').replace('<svg', '<svg') + ['', 'Beginner', 'Intermediate', 'Advanced'][S.settings.level];
+  }
+  function render() {
+    applyTheme();
+    var badges = S.txns.length ? { subs: reviewList().length + analyse().stillCharging.length, unusual: unusualItems().length } : {};
+    $('#tabs').innerHTML = TABS.map(function (t) {
+      return '<button class="tab" role="tab" id="tab-' + t[0] + '" aria-controls="view-' + t[0] + '" aria-selected="' + (current === t[0]) + '" data-tab="' + t[0] + '">' + icon(t[2]) + t[1] + (badges[t[0]] ? '<span class="badge">' + badges[t[0]] + '</span>' : '') + '</button>';
+    }).join('');
+    $$('.view').forEach(function (v) { v.hidden = v.dataset.view !== current; });
+    var view = $('#view-' + current);
+    try { view.innerHTML = VIEWS[current](); } catch (e) { view.innerHTML = '<div class="card"><h3>Something went wrong</h3><p class="small mute">' + esc(e.message) + '</p></div>'; if (window.console) console.error(e); }
+  }
+  function go(tab) {
+    if (!VIEWS[tab]) tab = 'home';
+    if (current !== tab) { current = tab; window.scrollTo(0, 0); }
+    if (location.hash !== '#' + tab) try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; }
+    render();
+  }
+
+  // ------------------------------------------------------------------ events
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-tab],[data-go],[data-act],[data-filter],[data-level],[data-theme-set],[data-alerts]');
+    if (!el) { if (e.target === $('#scrim')) closeSheet(); return; }
+    if (el.dataset.tab && el.classList.contains('tab')) { haptic('light'); return go(el.dataset.tab); }
+    if (el.dataset.go) return go(el.dataset.go);
+    if (el.dataset.filter) { subFilter = el.dataset.filter; return render(); }
+    if (el.dataset.level) { S.settings.level = +el.dataset.level; return changed(); }
+    if (el.dataset.themeSet) { S.settings.theme = el.dataset.themeSet; return changed(); }
+    if (el.dataset.alerts) { S.settings.alerts = el.dataset.alerts === '1'; toast(S.settings.alerts ? 'Reminders on' : 'Reminders off'); return changed(); }
+    var act = el.dataset.act, card = el.closest('[data-merchant]'), A = S.txns.length ? analyse() : null;
+    var sub = card && A ? A.subs.subscriptions.filter(function (s) { return s.merchant === card.dataset.merchant; })[0] : null;
+    switch (act) {
+      case 'close': return closeSheet();
+      case 'import': return $('#fileInput').click();
+      case 'sample': S = sampleState(); R = null; save(); go('home'); return toast('Loaded sample data');
+      case 'keep': if (sub) { S.decisions[sub.merchant] = { state: 'keep', at: S.txns[S.txns.length - 1].date }; haptic('light'); toast('Got it. ' + sub.merchant + ' stays.'); changed(); } return;
+      case 'cancel': if (sub) { S.decisions[sub.merchant] = { state: 'cancel', at: S.txns[S.txns.length - 1].date, annual: sub.annualized_cost }; haptic('success'); toast(fmt(sub.annualized_cost) + ' a year saved once it stops'); changed(); } return;
+      case 'undo': if (sub) { delete S.decisions[sub.merchant]; changed(); } return;
+      case 'details': return sub && subDetails(sub);
+      case 'add-debt': return debtForm(null);
+      case 'track': return debtForm(null, { name: titleCase(el.dataset.merchant), kind: 'Other', match: [el.dataset.merchant.toLowerCase()] });
+      case 'edit-debt': return debtForm(+el.closest('[data-debt]').dataset.debt);
+      case 'remove-debt': S.cfg.debts.splice(+el.dataset.i, 1); closeSheet(); toast('Removed'); return changed();
+      case 'debt-info': var c = T.debt[el.dataset.flag] || T.debt.missed; return openSheet(c.title, explain(c));
+      case 'unusual-info': var k = el.closest('[data-kind]').dataset.kind; var cc = { dup: T.duplicate, 'new': T.newLarge, out: T.outlier, spike: T.spike, fee: T.fees }[k]; return openSheet(cc.title, explain(cc));
+      case 'dismiss': S.dismissed[el.closest('[data-key]').dataset.key] = Date.now(); haptic('light'); toast('Hidden'); return changed();
+      case 'backup': return doBackup();
+      case 'restore': return doRestore();
+      case 'copy': return copyText($('#backupText'));
+      case 'save-file': try { NATIVE.saveFile('hearth-backup-' + new Date().toISOString().slice(0, 10) + '.hearth', $('#backupText').value); } catch (x) { toast('Could not save the file'); } return;
+      case 'restore-file': return $('#backupInput').click();
+      case 'restore-go': return finishRestore();
+      case 'delete':
+        if (!confirmDelete) { confirmDelete = true; render(); setTimeout(function () { confirmDelete = false; if (current === 'more') render(); }, 5000); return; }
+        try { localStorage.removeItem(KEY); } catch (x) { /* ignore */ }
+        confirmDelete = false; S = defaults(); R = null; save(); toast('Everything deleted from this device'); return go('more');
+    }
+  });
+  function titleCase(s) { return String(s).toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); }
+  function copyText(ta) {
+    var done = function () { toast('Copied'); };
+    try { navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); toast('Selected. Copy it with your keyboard or long-press.'); }); }
+    catch (e) { ta.select(); toast('Selected. Copy it with your keyboard or long-press.'); }
+  }
+  function doBackup() {
+    var pass = $('#pass').value;
+    if (pass.length < 8) return toast('Use a passphrase of at least 8 characters.');
+    if (!window.crypto || !crypto.subtle) return toast('This browser can\'t encrypt backups.');
+    makeBackup(pass).then(function (text) {
+      $('#backupOut').innerHTML = '<label class="field" for="backupText">Your encrypted backup<textarea id="backupText" readonly>' + esc(text) + '</textarea></label>' +
+        '<div class="btns"><button class="btn" data-act="copy">' + icon('copy').replace('<svg', '<svg width="16" height="16" style="vertical-align:-3px"') + ' Copy</button>' + (NATIVE && NATIVE.saveFile ? '<button class="btn" data-act="save-file">Save file</button>' : '') + '</div>' +
+        '<p class="mute small">Paste it into a note or email to yourself. It can only be opened with your passphrase.</p>';
+    });
+  }
+  function doRestore() {
+    $('#backupOut').innerHTML = '<label class="field" for="restoreText">Paste your backup<textarea id="restoreText" placeholder="HEARTH1:..."></textarea></label>' +
+      '<div class="btns"><button class="btn primary" data-act="restore-go">Restore</button><button class="btn" data-act="restore-file">Choose backup file</button></div><p class="small" id="restoreErr" role="alert"></p>';
+  }
+  function finishRestore() {
+    var pass = $('#pass').value, text = $('#restoreText') ? $('#restoreText').value : '';
+    if (!text.trim()) return toast('Paste a backup first.');
+    readBackup(text, pass).then(function (st) { S = st; R = null; save(); toast('Restored ' + S.txns.length + ' transactions'); go('home'); },
+      function () { $('#restoreErr').textContent = 'That passphrase doesn\'t open this backup, or the backup text is incomplete.'; });
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.extra) {
+      extra[t.dataset.extra] = +t.value;
+      var y = window.scrollY, focusId = t.id; render(); window.scrollTo(0, y); var n = document.getElementById(focusId); n && n.focus();
+    }
+    if (t.id === 'sens') { S.settings.sensitivity = +t.value; var y2 = window.scrollY; R = null; save(); render(); window.scrollTo(0, y2); var s2 = $('#sens'); s2 && s2.focus(); }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'known') { S.cfg.known_subscriptions = t.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean); toast('Saved'); changed(); }
+    if (t.id === 'threshold') { var v = +t.value.replace(/[$,\s]/g, ''); if (v > 0) { S.cfg.large_purchase_threshold = v; toast('Saved'); changed(); } else toast('Enter an amount above 0.'); }
+    if (t.id === 'billA' || t.id === 'billB') { S.bills = { a: $('#billA').value, b: $('#billB').value }; if (S.bills.a >= S.bills.b) toast('Pick an earlier month on the left for a clearer comparison.'); changed(); }
+    if (t.id === 'fileInput') { importFiles(t.files); t.value = ''; }
+    if (t.id === 'backupInput' && t.files[0]) { t.files[0].text().then(function (txt) { if (!$('#restoreText')) doRestore(); $('#restoreText').value = txt.trim(); t.value = ''; }); }
+  });
+  $('#levelBtn').addEventListener('click', function () { S.settings.level = S.settings.level % 3 + 1; haptic('light'); toast(['', 'Beginner: plain words, top items', 'Intermediate: more detail', 'Advanced: every number'][S.settings.level]); changed(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#scrim').hidden) closeSheet(); });
+  ['dragenter', 'dragover'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); var d = $('#drop'); d && d.classList.add('over'); } }); });
+  document.addEventListener('dragleave', function () { var d = $('#drop'); d && d.classList.remove('over'); });
+  document.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); importFiles(e.dataTransfer.files); } });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== current && VIEWS[h]) go(h); });
+
+  // For native shells that pick files themselves (e.g. a share-sheet import).
+  window.HearthApp = {
+    importText: function (name, text) { importTexts([{ name: name, text: text }]); },
+    go: go, toast: toast,
+    // Android back button: close a sheet, else return to Home; false lets the app close.
+    back: function () { if (!$('#scrim').hidden) { closeSheet(); return true; } if (current !== 'home') { go('home'); return true; } return false; }
+  };
+
+  var start = location.hash.slice(1);
+  current = VIEWS[start] ? start : 'home';
+  render();
+  save(); // writes migrated or first-run state back
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# Hearth: build notes
+
+Hearth is a household finance checkup: forgotten subscriptions, debt payments, month-over-month bills
+and unusual spending, from bank CSV exports. Everything runs on the device; the app makes no network requests.
+
+Working name "Hearth". Saved data lives under the localStorage key `hearth.v1` on the origin
+`https://hearth.app.local/` (iOS and Android). **Never change either**, or users lose their data, even if the
+app is renamed.
+
+## Layout
+
+```
+finance-agent/
+  household_finance/   Python reference engine + optional Claude CLI agent (desktop use)
+  app/
+    src/engine.js      on-device engine, a port of household_finance/analysis.py
+    src/csv.js         CSV import (same column rules as data.py)
+    src/content.js     "Go deeper" text, research section, sources
+    src/app.js         UI, storage, backup, native bridge hooks
+    src/style.css, src/shell.html
+    build.py           inlines everything into one HTML file and writes the native copies
+    dist/hearth.html            full page (native shells, tests)
+    dist/hearth-artifact.html   web artifact body
+    tests/*.test.js    Playwright browser tests (node --test)
+  native/ios/          Expo app: App.js (full-screen WebView), bridge.js, hearth-html.js (generated)
+  native/android/      Gradle project: MainActivity (WebView), HearthBridge, AlertScheduler/Receiver
+  tests/               pytest: Python engine, JS-vs-Python parity, mocked Claude agent, browser suite
+```
+
+## One page, three shells
+
+`python app/build.py` builds once and writes:
+- `app/dist/hearth-artifact.html` → publish as the web artifact (same file path keeps the same URL):
+  https://claude.ai/artifact/FozX17YLq1BAdBtkyBNGTo
+- `native/ios/hearth-html.js` (`module.exports = "<html…>"`)
+- `native/android/app/src/main/assets/index.html`
+
+No `patch_html.py` step is needed: the page checks for `window.HearthNative` at runtime. With it, the page shows
+"Save file" for backups and the charge-reminder switch, and sends reminders and widget data to the phone.
+
+Bridge (`window.HearthNative`): `haptic(kind)`, `saveFile(name, text)`, `scheduleAlerts(json)`
+(list of `{date,title,amount}`, empty when reminders are off), `setWidget(json)`.
+Page hooks for the shells (`window.HearthApp`): `importText(name, text)`, `go(tab)`, `toast(msg)`,
+`back()` (Android back button: closes a sheet, else goes Home, else returns false).
+
+## Changing the app
+
+1. Edit files in `app/src/`. Keep engine.js in step with analysis.py; the parity test fails if they disagree.
+2. `python app/build.py`
+3. `python -m pytest -q` from `finance-agent/` runs everything (about a minute): engine, parity, feature tests,
+   the crawl (10 data profiles incl. XSS names, 1901 and 2099 dates, leap day, DD/MM dates, huge amounts,
+   empty file × 3 levels × 2 themes × 6 tabs, with Go deeper sheets), and the 390px overflow check.
+4. Copy `dist/hearth.html` to a dated backup before risky changes.
+
+## Release
+
+1. Tests pass.
+2. Publish `app/dist/hearth-artifact.html` (same path → same URL).
+3. Bump versions: `app/VERSION`, `native/ios/app.json` `version`, Android `versionCode` (+1, must beat Play)
+   and `versionName` in `native/android/app/build.gradle`. iOS build numbers rise automatically (EAS remote).
+4. Android, on the PC: `native\android\Build-Android-Now.bat` → upload `app-release.aab`.
+5. iOS: `cd native/ios && npm install && eas build -p ios --profile production --auto-submit`.
+
+### First-time setup still needed (on N8's PC / accounts)
+- **Bundle ID / package**: `com.bladesrnm1.hearth` on both. Change it before the first store upload if you
+  want another; it can't change afterwards.
+- **Android signing**: Hearth needs its own upload key. In a terminal on the PC (you type the passwords):
+  `keytool -genkeypair -v -keystore %USERPROFILE%\keys\hearth-upload.jks -alias hearth -keyalg RSA -keysize 2048 -validity 10000`
+  then create `native/android/keystore.properties` (not committed) with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+- **Android Gradle Plugin version**: set to 8.13.0 (Gradle 8.14.3 wrapper) without being able to reach Google's
+  Maven from the build container. If Android Studio suggests a newer AGP, accept it. The Android project has
+  not been compiled yet (no Android SDK in the container); the Java passed a syntax check.
+- **EAS**: `eas init` in `native/ios` the first time to link the project to your Expo account.
+
+## Not done yet (next candidates)
+- Home-screen widgets (Swift widget target via expo-target; Android AppWidgetProvider). The page already sends
+  `setWidget` data `{monthly, review, next[]}`; Android stores it in SharedPreferences `hearth/widget`.
+- PIN lock with on-device encryption of saved data (like Skywheel).
+- Store work: screenshots (iPhone 1320x2868, iPad 2064x2752, Play 1080x1920) from the real app, privacy page,
+  listings. Data safety: no data collected; no network access (the Android manifest has no INTERNET permission).

@@ -1,3 +1,11 @@
+buildscript {
+    // Use a patched Netty for the build tools (the version AGP asks for has known vulnerabilities).
+    configurations.classpath {
+        resolutionStrategy.eachDependency { d ->
+            if (d.requested.group == 'io.netty') d.useVersion('4.1.118.Final')
+        }
+    }
+}
 plugins {
     id 'com.android.application' version '8.13.0' apply false
 }

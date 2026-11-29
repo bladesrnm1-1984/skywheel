@@ -68,9 +68,19 @@ Page hooks for the shells (`window.HearthApp`): `importText(name, text)`, `go(ta
   `keytool -genkeypair -v -keystore %USERPROFILE%\keys\hearth-upload.jks -alias hearth -keyalg RSA -keysize 2048 -validity 10000`
   then create `native/android/keystore.properties` (not committed) with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 - **Android Gradle Plugin version**: set to 8.13.0 (Gradle 8.14.3 wrapper) without being able to reach Google's
-  Maven from the build container. If Android Studio suggests a newer AGP, accept it. The Android project has
-  not been compiled yet (no Android SDK in the container); the Java passed a syntax check.
+  Maven at first; it has since built successfully in the container. If Android Studio suggests a newer AGP, accept it.
 - **EAS**: `eas init` in `native/ios` the first time to link the project to your Expo account.
+
+## Android test APK (no store needed)
+Built in the cloud container (Android SDK at /opt/android-sdk, Google hosts allowed by the `skywheel` environment):
+`cd native/android && echo sdk.dir=/opt/android-sdk > local.properties && gradle --no-daemon assembleDebug`
+→ `app/build/outputs/apk/debug/app-debug.apk`. It's signed with the pinned `hearth-debug.keystore` (committed,
+standard debug password), so each new APK installs as an update and keeps the phone's data. **Bump `versionCode`**
+for each new APK. A Play Store install is signed differently: to switch from this APK to the Play version,
+back up in the app, uninstall, install from Play, and restore.
+
+The root `build.gradle` pins Netty 4.1.118 for the build tools: the container's Maven mirror refuses the older
+Netty version AGP 8.13 asks for. `lintDebug` hits the same mirror filter for groovy/asm and was not run.
 
 ## Not done yet (next candidates)
 - Home-screen widgets (Swift widget target via expo-target; Android AppWidgetProvider). The page already sends

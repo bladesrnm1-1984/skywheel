@@ -102,6 +102,18 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state);
         else web.loadDataWithBaseURL(BASE_URL, readAsset("index.html"), "text/html", "utf-8", null);
         AlertScheduler.createChannel(this);
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android 13+: back gestures come here (Android 16 no longer calls onBackPressed).
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+    }
+
+    /** Let the page close a sheet or return to Home first; leave the app only when it says so. */
+    void handleBack() {
+        web.evaluateJavascript("window.HearthApp ? HearthApp.back() : false", value -> {
+            if (!"true".equals(value)) moveTaskToBack(true);
+        });
     }
 
     String readAsset(String name) {
@@ -158,10 +170,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Let the page close a sheet or return to Home first.
-        web.evaluateJavascript("window.HearthApp ? HearthApp.back() : false", value -> {
-            if (!"true".equals(value)) MainActivity.super.onBackPressed();
-        });
+        handleBack(); // Android 12 and older
     }
 
     @Override

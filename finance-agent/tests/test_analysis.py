@@ -96,3 +96,24 @@ def test_offline_cli(data):
                           "--config", str(SAMPLE / "household.json")], cwd=ROOT, check=True,
                          capture_output=True, text=True).stdout
     assert json.loads(out)["overview"]["transactions"] > 300
+
+
+@pytest.mark.parametrize("desc,cat", [
+    ("COINBASE.COM ACH TRANSFER", "Savings & Investing"),
+    ("ROBINHOOD SECURITIES", "Savings & Investing"),
+    ("ZELLE TRANSFER TO JOHN", "Transfers"),     # "transfer" must not read as an "nsf" fee
+    ("NSF FEE", "Fees & Interest"),
+    ("SHELL OIL 5744", "Gas & Fuel"),
+    ("MOBILE DEPOSIT", "Uncategorized"),         # not "mobil" gas
+    ("UBER TRIP", "Transport"),
+])
+def test_categorize(desc, cat):
+    from household_finance.data import categorize
+    assert categorize(desc) == cat
+
+
+def test_moved_money_is_not_spending_or_a_bill(data):
+    txns, config = data
+    ov = analysis.overview(txns)
+    assert "Savings & Investing" not in ov["spending_by_category"]
+    assert not any(r["merchant"].startswith("COINBASE") for r in analysis.find_recurring(txns))

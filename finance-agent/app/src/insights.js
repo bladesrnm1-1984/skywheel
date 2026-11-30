@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   var E = root.HearthEngine;
-  var NON_SPEND = { Transfers: 1, Income: 1 };
+  var NON_SPEND = { Transfers: 1, 'Savings & Investing': 1, Income: 1 };
 
   function r2(x) { return E.r2(x); }
   function monthOf(iso) { return iso.slice(0, 7); }
@@ -17,7 +17,7 @@
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function spend(t) { return t.amount < 0 ? -t.amount : 0; }
   function isSpend(t) { return t.amount < 0 && !NON_SPEND[t.category]; }
-  function isIncome(t) { return t.amount > 0 && t.category !== 'Transfers'; }
+  function isIncome(t) { return t.amount > 0 && !E.MOVED.has(t.category); }
 
   /* Spending per category for one month. */
   function categoryTotals(txns, month) {
@@ -90,11 +90,12 @@
 
   /* Cash flow for a month: income sources -> categories (+ saved). */
   function cashFlow(txns, month) {
-    var inc = {}, out = {};
+    var inc = {}, out = {}, invested = 0;
     txns.forEach(function (t) {
       if (monthOf(t.date) !== month) return;
       if (isIncome(t)) inc[t.merchant] = (inc[t.merchant] || 0) + t.amount;
       else if (isSpend(t)) out[t.category] = (out[t.category] || 0) + spend(t);
+      else if (t.amount < 0 && t.category === 'Savings & Investing') invested += spend(t);
     });
     function top(o, n, other) {
       var e = Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
@@ -104,7 +105,7 @@
     }
     var income = r2(sum(Object.keys(inc).map(function (k) { return inc[k]; })));
     var spending = r2(sum(Object.keys(out).map(function (k) { return out[k]; })));
-    return { month: month, income: income, spending: spending, net: r2(income - spending),
+    return { month: month, income: income, spending: spending, net: r2(income - spending), invested: r2(invested),
       sources: top(inc, 3, 'Other income'), categories: top(out, 7, 'Everything else') };
   }
 

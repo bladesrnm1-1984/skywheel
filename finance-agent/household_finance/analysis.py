@@ -10,7 +10,7 @@ import statistics
 from collections import defaultdict
 from datetime import date, timedelta
 
-from .data import SUBSCRIPTION_CATEGORIES, HouseholdConfig, Transaction
+from .data import MOVED_CATEGORIES, SUBSCRIPTION_CATEGORIES, HouseholdConfig, Transaction
 
 CADENCES = [
     # name, nominal days, tolerance (days), periods per year
@@ -25,7 +25,7 @@ CADENCES = [
 # Categories where having several services at once is worth questioning.
 OVERLAP_CATEGORIES = {"Streaming & Media", "Fitness", "Gaming", "News & Reading"}
 
-NON_SUBSCRIPTION_CATEGORIES = {"Debt Payments", "Utilities", "Insurance", "Housing", "Income", "Transfers",
+NON_SUBSCRIPTION_CATEGORIES = {"Debt Payments", "Utilities", "Insurance", "Housing", "Income", "Transfers", "Savings & Investing",
                                "Groceries", "Transport"}
 
 
@@ -74,7 +74,7 @@ def overview(txns: list[Transaction]) -> dict:
     by_category: dict[str, float] = defaultdict(float)
     for t in txns:
         m = by_month[_month(t.date)]
-        if t.category == "Transfers":
+        if t.category in MOVED_CATEGORIES:
             continue
         if t.amount > 0:
             m["income"] += t.amount
@@ -93,14 +93,14 @@ def overview(txns: list[Transaction]) -> dict:
             for m in months
         ],
         "spending_by_category": {k: _r(v) for k, v in sorted(by_category.items(), key=lambda kv: -kv[1])},
-        "note": "Transfers between accounts are excluded from income and spending.",
+        "note": "Transfers between accounts and money moved to savings or investments are excluded from income and spending.",
     }
 
 
 def monthly_by_category(txns: list[Transaction], months: int = 6) -> dict:
     table: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     for t in txns:
-        if t.is_outflow and t.category != "Transfers":
+        if t.is_outflow and t.category not in MOVED_CATEGORIES:
             table[t.category][_month(t.date)] += t.spend
     all_months = sorted({_month(t.date) for t in txns})[-months:]
     rows = []
@@ -151,7 +151,7 @@ def find_recurring(txns: list[Transaction], min_occurrences: int = 3) -> list[di
     data_end = txns[-1].date
     groups: dict[str, list[Transaction]] = defaultdict(list)
     for t in txns:
-        if t.is_outflow and t.category not in ("Transfers",):
+        if t.is_outflow and t.category not in MOVED_CATEGORIES:
             groups[t.merchant].append(t)
 
     results = []
@@ -458,7 +458,7 @@ def find_unusual(txns: list[Transaction], config: HouseholdConfig | None = None,
         return {}
     data_end = txns[-1].date
     recent_start = data_end - timedelta(days=recent_days)
-    outflows = [t for t in txns if t.is_outflow and t.category not in ("Transfers",)]
+    outflows = [t for t in txns if t.is_outflow and t.category not in MOVED_CATEGORIES]
 
     # 1) Transactions far above that merchant's (or category's) usual amount.
     by_merchant: dict[str, list[Transaction]] = defaultdict(list)

@@ -61,12 +61,16 @@ var CATS = {
   'Memberships': ['#f59e0b', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'],
   'Fees & Interest': ['#dc2626', '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'],
   'Income': ['#16a34a', '<path d="M12 3v14M6 11l6 6 6-6M4 21h16"/>'],
+  'Gas & Fuel': ['#c2410c', '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>'],
+  'Savings & Investing': ['#0d9488', '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'],
   'Transfers': ['#94a3b8', '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'],
   'Uncategorized': ['#9ca3af', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3 2.5c-.5.2-.5.6-.5 1.5M12 17h.01"/>']
 };
 var OTHER_COLORS = ['#f43f5e', '#06b6d4', '#84cc16', '#d946ef', '#fb923c', '#3b82f6'];
 function catColor(c) {
   if (CATS[c]) return CATS[c][0];
+  var cc = (S && S.customCats || []).filter(function (x) { return x.name === c; })[0];
+  if (cc && cc.color) return cc.color;
   var h = 0; for (var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
   return OTHER_COLORS[h % OTHER_COLORS.length];
 }
@@ -75,6 +79,13 @@ function catIcon(c, size) {
   return '<span class="cat-ico" style="--c:' + catColor(c) + (size ? ';--s:' + size + 'px' : '') + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg></span>';
 }
 var ALL_CATS = Object.keys(CATS);
+// Categories that are money moved between your own accounts: not spending, income or bills.
+var MOVED_CATS = { 'Transfers': 1, 'Savings & Investing': 1 };
+function allCats() {
+  var seen = {}, out = [];
+  ALL_CATS.concat((S.customCats || []).map(function (c) { return c.name; })).forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
+  return out;
+}
 
 // ------------------------------------------------------------------ formatting
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -119,8 +130,9 @@ function toast(msg) {
 function defaults() {
   return { v: 2, sample: false, txns: [], imports: [],
     cfg: { debts: [], known_subscriptions: [], large_purchase_threshold: 250 },
-    settings: { level: 1, theme: 'system', sensitivity: 3, alerts: false, sub: {} },
-    decisions: {}, dismissed: {}, rules: {}, overrides: {}, budgets: {}, goals: [], assets: [], netHistory: {}, reviewSeen: null };
+    settings: { level: 1, theme: 'system', sensitivity: 3, alerts: false, sub: {}, sort: {} },
+    decisions: {}, dismissed: {}, rules: {}, overrides: {}, budgets: {}, goals: [], assets: [], netHistory: {}, reviewSeen: null,
+    customCats: [], notBills: {} };
 }
 function migrate(s) {
   var d = defaults();
@@ -131,10 +143,11 @@ function migrate(s) {
   if (typeof out.settings.level === 'string') out.settings.level = { beginner: 1, intermediate: 2, advanced: 3 }[out.settings.level.toLowerCase()] || 1;
   out.settings.level = Math.min(3, Math.max(1, +out.settings.level || 1));
   if (!out.settings.sub || typeof out.settings.sub !== 'object') out.settings.sub = {};
+  if (!out.settings.sort || typeof out.settings.sort !== 'object') out.settings.sort = {};
   if (!Array.isArray(out.txns)) out.txns = [];
   out.txns = out.txns.filter(function (t) { return t && typeof t.date === 'string' && typeof t.amount === 'number'; });
-  ['decisions', 'dismissed', 'rules', 'overrides', 'budgets', 'netHistory'].forEach(function (k) { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });
-  ['goals', 'assets', 'imports'].forEach(function (k) { if (!Array.isArray(out[k])) out[k] = []; });
+  ['decisions', 'dismissed', 'rules', 'overrides', 'budgets', 'netHistory', 'notBills'].forEach(function (k) { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });
+  ['goals', 'assets', 'imports', 'customCats'].forEach(function (k) { if (!Array.isArray(out[k])) out[k] = []; });
   out.v = 2;
   return out;
 }
@@ -181,6 +194,7 @@ function analyse() {
   R = { t: t, ov: E.overview(t), subs: E.findSubscriptions(t, cfg), debts: E.trackDebts(t, cfg),
     cmp: E.compareRecurring(t, S.bills && S.bills.a, S.bills && S.bills.b), unusual: E.findUnusual(t, cfg, +S.settings.sensitivity || 3, 90),
     recurring: E.findRecurring(t, 2) };
+  dropNotBills(R);
   R.plan = IN.plan(t, R.recurring, S.goals);
   R.budget = IN.budgetStatus(t, S.budgets);
   R.months = E.completeMonths(t);
@@ -191,6 +205,25 @@ function analyse() {
     if (d && d.state === 'cancel' && E.dayNum(s.last_charge) > E.dayNum(d.at) + 3) R.stillCharging.push(s);
   });
   return R;
+}
+/* Remove merchants the user marked "not a bill" from recurring charges, subscriptions and the month comparison. */
+function dropNotBills(R) {
+  var nb = S.notBills, keep = function (x) { return !nb[x.merchant]; };
+  R.hiddenBills = R.recurring.filter(function (r) { return nb[r.merchant]; });
+  R.recurring = R.recurring.filter(keep);
+  var sb = R.subs;
+  sb.subscriptions = sb.subscriptions.filter(keep);
+  sb.stopped = sb.subscriptions.filter(function (x) { return !x.active; }).map(function (x) { return x.merchant; });
+  var act = sb.subscriptions.filter(function (x) { return x.active; }), yr = act.reduce(function (a, x) { return a + x.annualized_cost; }, 0);
+  sb.active_count = act.length; sb.active_annual_cost = E.r2(yr); sb.active_monthly_cost = E.r2(yr / 12);
+  var c = R.cmp;
+  if (c && !c.error) {
+    c.items = c.items.filter(keep);
+    var ta = 0, tb = 0, bc = {};
+    c.items.forEach(function (r) { ta += r.a; tb += r.b; var k = bc[r.category] = bc[r.category] || {}; k[c.month_a] = E.r2((k[c.month_a] || 0) + r.a); k[c.month_b] = E.r2((k[c.month_b] || 0) + r.b); k.change = E.r2(k[c.month_b] - k[c.month_a]); });
+    c.total_recurring = { change: E.r2(tb - ta) }; c.total_recurring[c.month_a] = E.r2(ta); c.total_recurring[c.month_b] = E.r2(tb);
+    c.by_category = bc;
+  }
 }
 function changed() { R = null; save(); render(); }
 function subState(s) { var d = S.decisions[s.merchant]; return d ? d.state : null; }

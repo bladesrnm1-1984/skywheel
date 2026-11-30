@@ -70,7 +70,7 @@ test('transactions: search, recategorize with a rule, undo', async () => {
   assert.equal(await p.locator('.tx-row').count(), 6);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'txSearch', 'typing keeps focus');
   await p.locator('.tx-row').first().click();
-  await p.click('[data-setcat="Shopping"]');
+  await p.click('[data-pickcat="Shopping"]');
   let s = await state(p);
   assert.equal(s.rules.NETFLIX, 'Shopping');
   assert.match(await p.textContent('#view-spending'), /always Shopping/);
@@ -81,7 +81,7 @@ test('transactions: search, recategorize with a rule, undo', async () => {
   // one-off change
   await p.locator('.tx-row').first().click();
   await p.uncheck('#ruleAll');
-  await p.click('[data-setcat="Gaming"]');
+  await p.click('[data-pickcat="Gaming"]');
   s = await state(p);
   assert.equal(Object.values(s.overrides).filter(c => c === 'Gaming').length, 1);
   assert.deepEqual(p.errors, []);
@@ -238,6 +238,7 @@ test('backup: encrypt, delete everything, wrong pass fails, right pass restores'
   await p.click('[data-act="backup"]');
   await p.waitForSelector('#backupText');
   const text = await p.inputValue('#backupText');
+  const before = (await state(p)).txns.length;
   assert.match(text, /^HEARTH1:/);
   assert.ok(!text.includes('NETFLIX'), 'backup must be encrypted');
   await p.click('[data-act="delete"]');
@@ -252,7 +253,7 @@ test('backup: encrypt, delete everything, wrong pass fails, right pass restores'
   await p.click('[data-act="restore-go"]');
   await p.waitForFunction(() => location.hash === '#home');
   const s = await state(p);
-  assert.equal(s.txns.length, 323);
+  assert.equal(s.txns.length, before);
   assert.equal(s.goals.length, 2);
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
@@ -351,4 +352,89 @@ test('large text on a small Android screen: nothing on any tab overlaps', async 
     }
     assert.deepEqual(bad, []);
   } finally { await b.close(); }
+});
+
+test('money moved to Coinbase is investing: not spending, not a bill, shown in cash flow', async () => {
+  const p = await open({ hash: 'spending' });
+  const s = await state(p);
+  assert.ok(s.txns.some(t => t.merchant.startsWith('COINBASE') && t.category === 'Savings & Investing'));
+  assert.doesNotMatch(await p.textContent('.cat-list'), /Savings & Investing/);
+  assert.match(await p.textContent('.sankey'), /Invested/);
+  await p.goto(FILE + '#bills'); await p.reload();
+  assert.doesNotMatch(await p.textContent('#view-bills'), /Coinbase/);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('bills: change a bill\'s category from the calendar, then mark one as not a bill', async () => {
+  const p = await open({ hash: 'bills' });
+  await p.click('.tx-row[data-merchant-open="HULU"]');
+  assert.match(await p.textContent('#sheet'), /Category for every Hulu charge/);
+  await p.click('[data-pickcat="Shopping"]');
+  assert.equal((await state(p)).rules.HULU, 'Shopping');
+  assert.match(await p.textContent('.tx-row[data-merchant-open="HULU"]'), /Shopping/);
+  await p.click('.tx-row[data-merchant-open="PLANET FITNESS"]');
+  await p.click('[data-act="notbill"]');
+  assert.equal((await state(p)).notBills['PLANET FITNESS'], true);
+  assert.equal(await p.locator('.tx-row[data-merchant-open="PLANET FITNESS"]').count(), 0);
+  await p.click('[data-sub="bills:subs"]');
+  await p.click('[data-filter="active"]');
+  assert.equal(await p.locator('article[data-merchant="PLANET FITNESS"]').count(), 0);
+  assert.match(await p.textContent('#view-bills'), /Not bills[\s\S]*Planet Fitness/);
+  await p.click('[data-act="notbill"][data-merchant="PLANET FITNESS"]');
+  assert.equal(await p.locator('article[data-merchant="PLANET FITNESS"]').count(), 1);
+  // category chip on a subscription card opens the same sheet
+  await p.click('article[data-merchant="NETFLIX"] .cat-chip');
+  assert.match(await p.textContent('#sheet'), /Category for every Netflix charge/);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('your own categories: create from a bill, use it, delete it', async () => {
+  const p = await open({ hash: 'bills' });
+  await p.click('.tx-row[data-merchant-open="SPOTIFY USA"]');
+  await p.click('[data-act="newcat"]');
+  await p.click('#catForm button[type="submit"]');
+  assert.match(await p.textContent('#cErr'), /name/);
+  await p.fill('#cName', 'groceries');
+  await p.click('#catForm button[type="submit"]');
+  assert.match(await p.textContent('#cErr'), /already have/);
+  await p.fill('#cName', 'Music');
+  await p.click('[data-swatch="#ec4899"]');
+  await p.click('#catForm button[type="submit"]');
+  let s = await state(p);
+  assert.deepEqual(s.customCats, [{ name: 'Music', color: '#ec4899' }]);
+  assert.equal(s.rules['SPOTIFY USA'], 'Music');
+  await p.goto(FILE + '#more'); await p.reload();
+  await p.click('[data-act="delcat"][data-name="Music"]');
+  s = await state(p);
+  assert.deepEqual(s.customCats, []);
+  assert.ok(!s.rules['SPOTIFY USA']);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('sorting: bills, subscriptions and activity', async () => {
+  const p = await open({ hash: 'bills' });
+  await p.click('[data-sort="bills:amount"]');
+  assert.equal(await p.getAttribute('#view-bills .tx-row >> nth=0', 'data-merchant-open'), 'OAK RIDGE APARTMENTS');
+  await p.click('[data-sort="bills:category"]');
+  assert.ok(await p.locator('#view-bills .group-head').count() >= 4);
+  await p.click('[data-sub="bills:subs"]');
+  await p.click('[data-filter="active"]');
+  await p.click('[data-sort="subs:name"]');
+  const names = await p.$$eval('#view-bills article[data-merchant]', a => a.map(x => x.dataset.merchant));
+  assert.deepEqual(names, names.slice().sort());
+  await p.click('[data-sort="subs:amount"]');
+  assert.equal(await p.getAttribute('#view-bills article[data-merchant] >> nth=0', 'data-merchant'), 'PLANET FITNESS');
+  assert.equal((await state(p)).settings.sort.subs, 'amount');
+  await p.goto(FILE + '#spending'); await p.reload();
+  await p.click('[data-sub="spending:transactions"]');
+  await p.click('[data-sort="tx:big"]');
+  // several rows can tie for largest, so compare amounts
+  const firstAmt = Math.abs(+(await p.getAttribute('.tx-row >> nth=0', 'data-tx')).split('|')[2]);
+  const maxAmt = await p.evaluate(() => Math.max(...JSON.parse(localStorage.getItem('hearth.v1')).txns.map(t => Math.abs(t.amount))));
+  assert.equal(firstAmt, maxAmt);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
 });

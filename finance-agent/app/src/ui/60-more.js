@@ -12,6 +12,9 @@ function viewMore() {
   h += '<div class="field"><span>Theme</span><div class="seg" role="group" aria-label="Theme">' + [['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return '<button data-theme-set="' + t[0] + '" aria-pressed="' + (S.settings.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
   if (NATIVE && NATIVE.scheduleAlerts) h += '<div class="field"><span>Remind me the day before a subscription charges</span><div class="seg" role="group" aria-label="Charge reminders"><button data-alerts="1" aria-pressed="' + !!S.settings.alerts + '">On</button><button data-alerts="0" aria-pressed="' + !S.settings.alerts + '">Off</button></div></div>';
   h += '<label class="field" for="known">Subscriptions you know about (comma separated)<input id="known" value="' + esc((S.cfg.known_subscriptions || []).join(', ')) + '" placeholder="netflix, spotify"></label>';
+  h += '<div class="field"><span>Your categories</span><div class="chips wrapchips">' + (S.customCats || []).map(function (c) {
+    return '<span class="chip own">' + catIcon(c.name, 22) + esc(c.name) + '<button class="x" data-act="delcat" data-name="' + esc(c.name) + '" aria-label="Remove ' + esc(c.name) + '">' + icon('x', 14) + '</button></span>';
+  }).join('') + '<button class="chip" data-act="newcat-free">' + icon('plus', 14) + ' New category</button></div></div>';
   h += '<label class="field l2" for="threshold">Flag first-time merchants above ($)<input id="threshold" inputmode="decimal" value="' + esc(S.cfg.large_purchase_threshold) + '"></label>';
   h += '</div>';
 
@@ -107,3 +110,5 @@ function importTexts(items) {
   toast('Added ' + m.added + ' transactions' + (m.skipped ? ', skipped ' + m.skipped + ' already imported' : '') + '.');
   if (msgs.length) openSheet('Imported with notes', '<p>' + msgs.map(esc).join('<br>') + '</p>');
 }
+
+ACT['newcat-free'] = function () { catCtx = null; ACT.newcat(); };

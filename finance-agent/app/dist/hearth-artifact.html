@@ -384,6 +384,21 @@ a { color: var(--sky); }
   .action, .tx-row, .cat-row2, .btn, .chip, .tab-ico { transition: transform .12s, background .2s; }
 }
 
+/* ---------- categories, sorting ---------- */
+.cat-pick small { font-size: .62rem; color: var(--mute); font-weight: 600; }
+.cat-pick.new { border-style: dashed; }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--surface); background: var(--c); box-shadow: 0 0 0 1px var(--line); }
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.sortbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chip.sm { padding: 4px 10px; font-size: .78rem; }
+.cat-chip { border: 1px solid var(--line); background: var(--surface-2); color: var(--mute); border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 650; display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; }
+.group-head { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); padding-top: 14px !important; }
+.cmp[data-merchant-open] { cursor: pointer; }
+.wrapchips { flex-wrap: wrap; overflow: visible; }
+.chip.own { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 6px; }
+.chip.own .x { border: 0; background: none; color: var(--mute); display: grid; place-items: center; padding: 2px; }
+
 </style>
 <header class="topbar">
   <div class="topbar-in">
@@ -417,10 +432,10 @@ a { color: var(--sky); }
 <input type="file" id="backupInput" accept=".hearth,.txt,application/octet-stream,text/plain" hidden>
 
 <script>
-window.HEARTH_VERSION="2.0.1";
-window.HEARTH_KEYWORDS={"Streaming & Media": ["netflix", "hulu", "disney", "spotify", "apple music", "youtube premium", "youtube tv", "hbo", "max.com", "peacock", "paramount", "sling", "audible", "siriusxm", "pandora", "crunchyroll", "fubo", "tidal", "kindle unlimited"], "Software & Cloud": ["adobe", "dropbox", "icloud", "google storage", "google one", "microsoft 365", "office 365", "openai", "chatgpt", "claude.ai", "anthropic", "canva", "grammarly", "1password", "lastpass", "nordvpn", "expressvpn", "github", "notion", "zoom", "calm app", "headspace", "duolingo", "noom"], "Fitness": ["planet fitness", "peloton", "la fitness", "equinox", "anytime fitness", "orangetheory", "strava", "classpass", "ymca", "gym"], "Gaming": ["xbox", "playstation", "nintendo", "steam", "ea play"], "News & Reading": ["nytimes", "new york times", "wsj", "washington post", "medium", "substack", "economist", "patreon"], "Memberships": ["amazon prime", "prime membership", "costco member", "costco annual", "sams club member", "walmart+", "dashpass", "uber one", "instacart+", "grubhub+", "aaa "], "Debt Payments": ["loan", "mortgage", "student", "navient", "nelnet", "sallie mae", "mohela", "credit card payment", "card payment", "payment thank you", "sofi", "lendingclub", "upstart", "affirm", "klarna", "afterpay", "car payment", "toyota financial", "honda financial", "ford credit", "ally auto", "discover payment", "amex payment", "capital one payment", "chase card", "citi card"], "Utilities": ["electric", "power", "energy", "water", "gas co", "comcast", "xfinity", "verizon", "at&t", "t-mobile", "spectrum", "internet", "pg&e", "con ed", "duke energy", "waste"], "Insurance": ["insurance", "geico", "state farm", "progressive", "allstate", "lemonade", "aetna", "cigna"], "Housing": ["rent", "hoa", "property mgmt", "apartments"], "Groceries": ["grocery", "safeway", "kroger", "trader joe", "whole foods", "aldi", "publix", "heb", "wegmans", "sprouts", "food lion", "costco", "sams club"], "Dining": ["restaurant", "cafe", "coffee", "starbucks", "dunkin", "mcdonald", "chipotle", "pizza", "doordash", "uber eats", "grubhub", "taco", "burger", "sushi", "bar & grill"], "Transport": ["shell", "chevron", "exxon", "bp ", "uber", "lyft", "parking", "toll", "transit", "gas station", "auto repair", "jiffy lube", "tire", "car wash", "dmv"], "Shopping": ["amazon", "target", "walmart", "best buy", "etsy", "ebay", "home depot", "lowes", "ikea"], "Fees & Interest": ["overdraft", "late fee", "interest charge", "finance charge", "annual fee", "service fee", "foreign transaction", "atm fee", "nsf"], "Income": ["payroll", "direct dep", "salary", "paycheck", "deposit from"], "Transfers": ["transfer", "zelle", "venmo", "cash app"]};
+window.HEARTH_VERSION="2.1.0";
+window.HEARTH_KEYWORDS={"Streaming & Media": ["netflix", "hulu", "disney", "spotify", "apple music", "youtube premium", "youtube tv", "hbo", "max.com", "peacock", "paramount", "sling", "audible", "siriusxm", "pandora", "crunchyroll", "fubo", "tidal", "kindle unlimited"], "Software & Cloud": ["adobe", "dropbox", "icloud", "google storage", "google one", "microsoft 365", "office 365", "openai", "chatgpt", "claude.ai", "anthropic", "canva", "grammarly", "1password", "lastpass", "nordvpn", "expressvpn", "github", "notion", "zoom", "calm app", "headspace", "duolingo", "noom"], "Fitness": ["planet fitness", "peloton", "la fitness", "equinox", "anytime fitness", "orangetheory", "strava", "classpass", "ymca", "gym"], "Gaming": ["xbox", "playstation", "nintendo", "steam", "ea play"], "News & Reading": ["nytimes", "new york times", "wsj", "washington post", "medium", "substack", "economist", "patreon"], "Memberships": ["amazon prime", "prime membership", "costco member", "costco annual", "sams club member", "walmart+", "dashpass", "uber one", "instacart+", "grubhub+", "aaa "], "Debt Payments": ["loan", "mortgage", "student", "navient", "nelnet", "sallie mae", "mohela", "credit card payment", "card payment", "payment thank you", "sofi", "lendingclub", "upstart", "affirm", "klarna", "afterpay", "car payment", "toyota financial", "honda financial", "ford credit", "ally auto", "discover payment", "amex payment", "capital one payment", "chase card", "citi card"], "Utilities": ["electric", "power", "energy", "water", "gas co", "comcast", "xfinity", "verizon", "at&t", "t-mobile", "spectrum", "internet", "pg&e", "con ed", "duke energy", "waste"], "Insurance": ["insurance", "geico", "state farm", "progressive", "allstate", "lemonade", "aetna", "cigna"], "Housing": ["rent", "hoa", "property mgmt", "apartments"], "Groceries": ["grocery", "safeway", "kroger", "trader joe", "whole foods", "aldi", "publix", "heb", "wegmans", "sprouts", "food lion", "costco", "sams club"], "Dining": ["restaurant", "cafe", "coffee", "starbucks", "dunkin", "mcdonald", "chipotle", "pizza", "doordash", "uber eats", "grubhub", "taco", "burger", "sushi", "bar & grill"], "Gas & Fuel": ["shell oil", "shell service", "chevron", "exxon", "exxonmobil", "mobil gas", "mobil oil", "bp ", "sunoco", "marathon petro", "valero", "circle k", "speedway", "wawa", "quiktrip", "qt ", "sheetz", "76 ", "arco", "citgo", "gas station", "fuel"], "Transport": ["shell", "uber", "lyft", "parking", "toll", "transit", "auto repair", "jiffy lube", "tire", "car wash", "dmv"], "Shopping": ["amazon", "target", "walmart", "best buy", "etsy", "ebay", "home depot", "lowes", "ikea"], "Fees & Interest": ["overdraft", "late fee", "interest charge", "finance charge", "annual fee", "service fee", "foreign transaction", "atm fee", " nsf "], "Income": ["payroll", "direct dep", "salary", "paycheck", "deposit from"], "Savings & Investing": ["coinbase", "robinhood", "vanguard", "fidelity invest", "schwab brokerage", "acorns", "betterment", "wealthfront", "stash invest", "webull", "etrade", "e*trade", "kraken", "gemini", "crypto.com", "m1 finance", "treasurydirect", "public.com", "to savings"], "Transfers": ["transfer", "zelle", "venmo", "cash app"]};
 window.HEARTH_SUB_CATS=["Fitness", "Gaming", "Memberships", "News & Reading", "Software & Cloud", "Streaming & Media"];
-window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-01,CHEVRON 0091,-39.68,Visa\n2026-05-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-05-01,TARGET 00012,-16.61,Visa\n2026-05-01,TST* PIZZA PLACE,-15.02,Visa\n2026-05-02,AMAZON PRIME MEMBERSHIP,-139.0,Visa\n2026-05-02,COSTCO WHSE #0123,-48.0,Visa\n2026-05-02,PLANET FITNESS #1123,-24.99,Checking\n2026-05-02,TST* PIZZA PLACE,-45.8,Visa\n2026-05-03,AMAZON MKTPLACE PMTS,-56.53,Visa\n2026-05-03,NETFLIX.COM,-15.49,Visa\n2026-05-03,SAFEWAY #1234,-39.89,Visa\n2026-05-04,SHELL OIL 5744,-46.94,Visa\n2026-05-05,GEICO INSURANCE,-128.5,Checking\n2026-05-05,SAFEWAY #1234,-100.0,Visa\n2026-05-07,DOORDASH*THAI PALACE,-42.76,Visa\n2026-05-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-05-07,SAFEWAY #1234,-43.59,Visa\n2026-05-08,DOORDASH*THAI PALACE,-12.93,Visa\n2026-05-08,HULU 877-8244858 CA,-14.99,Visa\n2026-05-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-05-09,TRADER JOE'S #552,-39.12,Visa\n2026-05-10,SPOTIFY USA,-11.99,Visa\n2026-05-10,TRADER JOE'S #552,-70.71,Visa\n2026-05-11,SAFEWAY #1234,-134.19,Visa\n2026-05-11,TARGET 00012,-62.48,Visa\n2026-05-12,CITY ELECTRIC CO,-95.77,Checking\n2026-05-13,DOORDASH*THAI PALACE,-20.93,Visa\n2026-05-14,DISNEY PLUS,-13.99,Visa\n2026-05-14,STARBUCKS STORE 1123,-22.71,Visa\n2026-05-15,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-15,TRADER JOE'S #552,-92.69,Visa\n2026-05-15,XFINITY INTERNET,-79.99,Checking\n2026-05-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-05-16,TRADER JOE'S #552,-109.17,Visa\n2026-05-17,SAFEWAY #1234,-50.85,Visa\n2026-05-17,SHELL OIL 5744,-44.31,Visa\n2026-05-17,STARBUCKS STORE 1123,-33.66,Visa\n2026-05-17,TARGET 00012,-53.7,Visa\n2026-05-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-05-18,STARBUCKS STORE 1123,-35.0,Visa\n2026-05-19,TARGET 00012,-16.86,Visa\n2026-05-19,TST* PIZZA PLACE,-22.48,Visa\n2026-05-20,SAFEWAY #1234,-81.27,Visa\n2026-05-20,SHELL OIL 5744,-50.88,Visa\n2026-05-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-05-20,TST* PIZZA PLACE,-8.21,Visa\n2026-05-21,STARBUCKS STORE 1123,-31.79,Visa\n2026-05-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-05-23,STARBUCKS STORE 1123,-10.29,Visa\n2026-05-23,TRADER JOE'S #552,-85.44,Visa\n2026-05-24,COSTCO WHSE #0123,-51.95,Visa\n2026-05-24,TST* PIZZA PLACE,-21.19,Visa\n2026-05-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-05-25,SQ *BLUE BOTTLE COFFEE,-35.24,Visa\n2026-05-26,SAFEWAY #1234,-90.92,Visa\n2026-05-29,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-29,SQ *BLUE BOTTLE COFFEE,-39.18,Visa\n2026-05-30,COSTCO WHSE #0123,-135.43,Visa\n2026-05-31,DOORDASH*THAI PALACE,-14.26,Visa\n2026-05-31,TRADER JOE'S #552,-43.46,Visa\n2026-06-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-06-02,PLANET FITNESS #1123,-24.99,Checking\n2026-06-02,SQ *BLUE BOTTLE COFFEE,-44.21,Visa\n2026-06-03,CHIPOTLE 2231,-9.64,Visa\n2026-06-03,NETFLIX.COM,-15.49,Visa\n2026-06-04,AMAZON MKTPLACE PMTS,-58.08,Visa\n2026-06-04,SHELL OIL 5744,-42.08,Visa\n2026-06-05,GEICO INSURANCE,-128.5,Checking\n2026-06-06,AMAZON MKTPLACE PMTS,-74.35,Visa\n2026-06-06,TRADER JOE'S #552,-104.01,Visa\n2026-06-07,COSTCO WHSE #0123,-103.22,Visa\n2026-06-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-06-08,HULU 877-8244858 CA,-14.99,Visa\n2026-06-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-06-09,TST* PIZZA PLACE,-19.69,Visa\n2026-06-10,COSTCO WHSE #0123,-72.15,Visa\n2026-06-10,SPOTIFY USA,-11.99,Visa\n2026-06-12,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-12,CITY ELECTRIC CO,-91.62,Checking\n2026-06-12,DOORDASH*THAI PALACE,-38.61,Visa\n2026-06-13,SAFEWAY #1234,-53.1,Visa\n2026-06-14,DISNEY PLUS,-13.99,Visa\n2026-06-14,TRADER JOE'S #552,-106.64,Visa\n2026-06-15,STARBUCKS STORE 1123,-17.63,Visa\n2026-06-15,XFINITY INTERNET,-79.99,Checking\n2026-06-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-06-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-06-20,COSTCO WHSE #0123,-128.74,Visa\n2026-06-20,DOORDASH*THAI PALACE,-11.76,Visa\n2026-06-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-06-21,SAFEWAY #1234,-105.47,Visa\n2026-06-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-06-22,SAFEWAY #1234,-133.65,Visa\n2026-06-23,TRADER JOE'S #552,-58.06,Visa\n2026-06-25,CHEVRON 0091,-38.47,Visa\n2026-06-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-06-25,STARBUCKS STORE 1123,-20.98,Visa\n2026-06-26,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-26,CHIPOTLE 2231,-27.73,Visa\n2026-06-27,SAFEWAY #1234,-138.43,Visa\n2026-06-27,TARGET 00012,-33.21,Visa\n2026-06-28,DOORDASH*THAI PALACE,-41.68,Visa\n2026-06-28,SAFEWAY #1234,-63.4,Visa\n2026-06-30,SHELL OIL 5744,-53.23,Visa\n2026-06-30,STARBUCKS STORE 1123,-23.86,Visa\n2026-07-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-07-01,SAFEWAY #1234,-42.0,Visa\n2026-07-02,AMAZON MKTPLACE PMTS,-85.17,Visa\n2026-07-02,PLANET FITNESS #1123,-24.99,Checking\n2026-07-03,NETFLIX.COM,-15.49,Visa\n2026-07-03,STARBUCKS STORE 1123,-14.47,Visa\n2026-07-04,SAFEWAY #1234,-65.45,Visa\n2026-07-05,GEICO INSURANCE,-128.5,Checking\n2026-07-05,SAFEWAY #1234,-139.42,Visa\n2026-07-05,SQ *BLUE BOTTLE COFFEE,-36.79,Visa\n2026-07-06,CHEVRON 0091,-53.76,Visa\n2026-07-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-07-08,AMAZON MKTPLACE PMTS,-13.11,Visa\n2026-07-08,HULU 877-8244858 CA,-14.99,Visa\n2026-07-08,STARBUCKS STORE 1123,-23.0,Visa\n2026-07-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-07-09,TARGET 00012,-79.9,Visa\n2026-07-10,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-10,SHELL OIL 5744,-41.78,Visa\n2026-07-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-07-10,SPOTIFY USA,-11.99,Visa\n2026-07-10,STARBUCKS STORE 1123,-35.09,Visa\n2026-07-11,CHEVRON 0091,-43.23,Visa\n2026-07-11,TRADER JOE'S #552,-73.23,Visa\n2026-07-11,TST* PIZZA PLACE,-19.59,Visa\n2026-07-12,CITY ELECTRIC CO,-103.62,Checking\n2026-07-12,TRADER JOE'S #552,-75.07,Visa\n2026-07-13,CHIPOTLE 2231,-40.32,Visa\n2026-07-14,DISNEY PLUS,-13.99,Visa\n2026-07-14,STARBUCKS STORE 1123,-9.55,Visa\n2026-07-15,COSTCO WHSE #0123,-117.32,Visa\n2026-07-15,XFINITY INTERNET,-79.99,Checking\n2026-07-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-07-16,CHEVRON 0091,-55.61,Visa\n2026-07-16,TST* PIZZA PLACE,-33.02,Visa\n2026-07-17,AMAZON MKTPLACE PMTS,-18.64,Visa\n2026-07-17,COSTCO WHSE #0123,-114.05,Visa\n2026-07-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-07-18,CHEVRON 0091,-51.4,Visa\n2026-07-18,SAFEWAY #1234,-48.97,Visa\n2026-07-19,CHIPOTLE 2231,-6.14,Visa\n2026-07-19,COSTCO WHSE #0123,-90.8,Visa\n2026-07-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-07-20,TARGET 00012,-31.67,Visa\n2026-07-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-07-21,TRADER JOE'S #552,-59.65,Visa\n2026-07-22,CHEVRON 0091,-56.41,Visa\n2026-07-23,STARBUCKS STORE 1123,-19.93,Visa\n2026-07-24,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-24,DOORDASH*THAI PALACE,-8.55,Visa\n2026-07-25,COSTCO WHSE #0123,-57.86,Visa\n2026-07-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-07-26,TRADER JOE'S #552,-83.97,Visa\n2026-07-26,TST* PIZZA PLACE,-14.37,Visa\n2026-07-27,TRADER JOE'S #552,-43.03,Visa\n2026-07-28,AMAZON MKTPLACE PMTS,-23.06,Visa\n2026-07-31,SHELL OIL 5744,-60.8,Visa\n2026-08-01,CHIPOTLE 2231,-21.8,Visa\n2026-08-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-08-01,TRADER JOE'S #552,-66.7,Visa\n2026-08-02,PLANET FITNESS #1123,-24.99,Checking\n2026-08-02,TRADER JOE'S #552,-113.83,Visa\n2026-08-03,NETFLIX.COM,-15.49,Visa\n2026-08-05,CHEVRON 0091,-53.24,Visa\n2026-08-05,GEICO INSURANCE,-128.5,Checking\n2026-08-05,SQ *BLUE BOTTLE COFFEE,-17.79,Visa\n2026-08-05,TARGET 00012,-46.03,Visa\n2026-08-07,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-07,COSTCO WHSE #0123,-77.0,Visa\n2026-08-08,HULU 877-8244858 CA,-17.99,Visa\n2026-08-08,SAFEWAY #1234,-40.19,Visa\n2026-08-09,COSTCO WHSE #0123,-126.3,Visa\n2026-08-10,CHIPOTLE 2231,-23.06,Visa\n2026-08-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-08-10,SPOTIFY USA,-11.99,Visa\n2026-08-10,TRADER JOE'S #552,-71.08,Visa\n2026-08-11,STARBUCKS STORE 1123,-9.16,Visa\n2026-08-12,CITY ELECTRIC CO,-89.74,Checking\n2026-08-14,CHIPOTLE 2231,-16.85,Visa\n2026-08-14,DISNEY PLUS,-13.99,Visa\n2026-08-15,COSTCO WHSE #0123,-126.41,Visa\n2026-08-15,XFINITY INTERNET,-79.99,Checking\n2026-08-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-08-16,CHIPOTLE 2231,-30.12,Visa\n2026-08-16,TRADER JOE'S #552,-70.51,Visa\n2026-08-17,AMAZON MKTPLACE PMTS,-42.0,Visa\n2026-08-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-08-19,DOORDASH*THAI PALACE,-35.8,Visa\n2026-08-20,DOORDASH*THAI PALACE,-45.07,Visa\n2026-08-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-08-21,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-08-22,SAFEWAY #1234,-89.85,Visa\n2026-08-23,AMAZON MKTPLACE PMTS,-62.35,Visa\n2026-08-23,COSTCO WHSE #0123,-123.88,Visa\n2026-08-23,SHELL OIL 5744,-38.03,Visa\n2026-08-24,CHIPOTLE 2231,-28.19,Visa\n2026-08-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-08-25,TRADER JOE'S #552,-90.07,Visa\n2026-08-26,CHIPOTLE 2231,-47.85,Visa\n2026-08-27,TST* PIZZA PLACE,-15.86,Visa\n2026-08-28,SQ *BLUE BOTTLE COFFEE,-14.15,Visa\n2026-08-29,SAFEWAY #1234,-62.01,Visa\n2026-08-30,SAFEWAY #1234,-108.06,Visa\n2026-08-31,TRADER JOE'S #552,-112.61,Visa\n2026-09-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-09-02,PLANET FITNESS #1123,-24.99,Checking\n2026-09-02,TST* PIZZA PLACE,-26.82,Visa\n2026-09-03,NETFLIX.COM,-15.49,Visa\n2026-09-03,TARGET 00012,-16.24,Visa\n2026-09-04,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-04,COSTCO WHSE #0123,-49.9,Visa\n2026-09-04,SQ *BLUE BOTTLE COFFEE,-13.73,Visa\n2026-09-05,GEICO INSURANCE,-128.5,Checking\n2026-09-05,TRADER JOE'S #552,-111.94,Visa\n2026-09-06,SAFEWAY #1234,-103.51,Visa\n2026-09-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-09-08,AMAZON MKTPLACE PMTS,-41.65,Visa\n2026-09-08,HULU 877-8244858 CA,-17.99,Visa\n2026-09-08,SAFEWAY #1234,-64.38,Visa\n2026-09-09,DOORDASH*THAI PALACE,-9.69,Visa\n2026-09-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-09-10,SPOTIFY USA,-11.99,Visa\n2026-09-12,CITY ELECTRIC CO,-100.86,Checking\n2026-09-12,SHELL OIL 5744,-55.93,Visa\n2026-09-12,SQ *BLUE BOTTLE COFFEE,-39.74,Visa\n2026-09-12,TRADER JOE'S #552,-39.27,Visa\n2026-09-13,TRADER JOE'S #552,-73.11,Visa\n2026-09-13,TST* PIZZA PLACE,-7.83,Visa\n2026-09-14,DISNEY PLUS,-13.99,Visa\n2026-09-14,TST* PIZZA PLACE,-44.49,Visa\n2026-09-15,SAFEWAY #1234,-46.26,Visa\n2026-09-15,XFINITY INTERNET,-79.99,Checking\n2026-09-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-09-16,TARGET 00012,-26.27,Visa\n2026-09-18,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-09-18,CHIPOTLE 2231,-25.35,Visa\n2026-09-19,AMAZON MKTPLACE PMTS,-49.57,Visa\n2026-09-19,CAPITAL ONE LATE FEE,-39.0,Checking\n2026-09-19,COSTCO WHSE #0123,-55.72,Visa\n2026-09-20,COSTCO WHSE #0123,-69.2,Visa\n2026-09-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-09-21,SQ *BLUE BOTTLE COFFEE,-23.68,Visa\n2026-09-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-09-22,PEACOCK TV,-7.99,Visa\n2026-09-22,SAFEWAY #1234,-78.77,Visa\n2026-09-25,CHIPOTLE 2231,-43.14,Visa\n2026-09-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-09-25,SAFEWAY #1234,-54.5,Visa\n2026-09-26,TRADER JOE'S #552,-61.42,Visa\n2026-09-26,TST* PIZZA PLACE,-15.72,Visa\n2026-09-27,SAFEWAY #1234,-45.74,Visa\n2026-09-28,CHIPOTLE 2231,-15.78,Visa\n2026-09-28,SHELL OIL 5744,-60.32,Visa\n2026-09-30,TARGET 00012,-23.03,Visa\n2026-09-30,TST* PIZZA PLACE,-35.81,Visa\n2026-10-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-10-01,TST* PIZZA PLACE,-36.75,Visa\n2026-10-02,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-02,PLANET FITNESS #1123,-24.99,Checking\n2026-10-03,AMAZON MKTPLACE PMTS,-74.08,Visa\n2026-10-03,NETFLIX.COM,-15.49,Visa\n2026-10-03,SAFEWAY #1234,-56.36,Visa\n2026-10-04,COSTCO WHSE #0123,-92.76,Visa\n2026-10-04,SHELL OIL 5744,-47.55,Visa\n2026-10-04,TARGET 00012,-612.37,Visa\n2026-10-05,GEICO INSURANCE,-128.5,Checking\n2026-10-05,TARGET 00012,-44.3,Visa\n2026-10-06,TRADER JOE'S #552,-102.67,Visa\n2026-10-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-10-07,SQ *BLUE BOTTLE COFFEE,-40.46,Visa\n2026-10-08,HULU 877-8244858 CA,-17.99,Visa\n2026-10-08,SQ *BLUE BOTTLE COFFEE,-8.17,Visa\n2026-10-10,CHEVRON 0091,-49.77,Visa\n2026-10-10,SAFEWAY #1234,-50.32,Visa\n2026-10-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-10-10,SPOTIFY USA,-11.99,Visa\n2026-10-10,TST* PIZZA PLACE,-13.21,Visa\n2026-10-11,BEST BUY 00342,-1149.99,Visa\n2026-10-11,CHEVRON 0091,-45.55,Visa\n2026-10-11,SAFEWAY #1234,-66.67,Visa\n2026-10-12,CITY ELECTRIC CO,-212.4,Checking\n2026-10-12,TST* PIZZA PLACE,-34.91,Visa\n2026-10-14,AMAZON MKTPLACE PMTS,-87.71,Visa\n2026-10-14,DISNEY PLUS,-13.99,Visa\n2026-10-14,SHELL OIL 5744,-47.21,Visa\n2026-10-15,TST* PIZZA PLACE,-41.38,Visa\n2026-10-15,XFINITY INTERNET,-79.99,Checking\n2026-10-16,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-10-17,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-17,STARBUCKS STORE 1123,-23.88,Visa\n2026-10-17,TRADER JOE'S #552,-103.15,Visa\n2026-10-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-10-18,DOORDASH*THAI PALACE,-25.54,Visa\n2026-10-18,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-18,TRADER JOE'S #552,-53.77,Visa\n2026-10-20,AMAZON MKTPLACE PMTS,-18.41,Visa\n2026-10-20,DOORDASH*THAI PALACE,-27.18,Visa\n2026-10-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-10-20,TRADER JOE'S #552,-80.21,Visa\n2026-10-21,TARGET 00012,-62.91,Visa\n2026-10-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-10-22,PEACOCK TV,-7.99,Visa\n2026-10-22,SQ *BLUE BOTTLE COFFEE,-47.84,Visa\n2026-10-23,TRADER JOE'S #552,-65.23,Visa\n2026-10-24,CHIPOTLE 2231,-31.64,Visa\n2026-10-24,COSTCO WHSE #0123,-132.71,Visa\n2026-10-25,COSTCO WHSE #0123,-63.87,Visa\n2026-10-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-10-26,CHIPOTLE 2231,-31.87,Visa\n2026-10-27,TRADER JOE'S #552,-51.93,Visa\n2026-10-28,TRADER JOE'S #552,-47.08,Visa\n2026-10-30,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-30,COSTCO WHSE #0123,-101.13,Visa\n2026-10-31,TRADER JOE'S #552,-95.62,Visa\n", "config": {"known_subscriptions": ["netflix", "hulu", "spotify", "disney", "amazon prime", "google one"], "large_purchase_threshold": 250, "debts": [{"name": "Capital One Visa", "kind": "credit card", "match": ["capital one payment"], "balance": 3200.0, "apr": 27.49, "minimum_payment": 85.0}, {"name": "Toyota auto loan", "kind": "auto loan", "match": ["toyota financial"], "balance": 14250.0, "apr": 6.4, "minimum_payment": 389.0}, {"name": "Navient student loan", "kind": "student loan", "match": ["navient"], "balance": 18900.0, "apr": 5.05, "minimum_payment": 220.0}]}};
+window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-01,CHEVRON 0091,-39.68,Visa\n2026-05-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-05-01,TARGET 00012,-16.61,Visa\n2026-05-01,TST* PIZZA PLACE,-15.02,Visa\n2026-05-02,AMAZON PRIME MEMBERSHIP,-139.0,Visa\n2026-05-02,COSTCO WHSE #0123,-48.0,Visa\n2026-05-02,PLANET FITNESS #1123,-24.99,Checking\n2026-05-02,TST* PIZZA PLACE,-45.8,Visa\n2026-05-03,AMAZON MKTPLACE PMTS,-56.53,Visa\n2026-05-03,NETFLIX.COM,-15.49,Visa\n2026-05-03,SAFEWAY #1234,-39.89,Visa\n2026-05-04,SHELL OIL 5744,-46.94,Visa\n2026-05-05,GEICO INSURANCE,-128.5,Checking\n2026-05-05,SAFEWAY #1234,-100.0,Visa\n2026-05-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-05-07,DOORDASH*THAI PALACE,-42.76,Visa\n2026-05-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-05-07,SAFEWAY #1234,-43.59,Visa\n2026-05-08,DOORDASH*THAI PALACE,-12.93,Visa\n2026-05-08,HULU 877-8244858 CA,-14.99,Visa\n2026-05-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-05-09,TRADER JOE'S #552,-39.12,Visa\n2026-05-10,SPOTIFY USA,-11.99,Visa\n2026-05-10,TRADER JOE'S #552,-70.71,Visa\n2026-05-11,SAFEWAY #1234,-134.19,Visa\n2026-05-11,TARGET 00012,-62.48,Visa\n2026-05-12,CITY ELECTRIC CO,-95.77,Checking\n2026-05-13,DOORDASH*THAI PALACE,-20.93,Visa\n2026-05-14,DISNEY PLUS,-13.99,Visa\n2026-05-14,STARBUCKS STORE 1123,-22.71,Visa\n2026-05-15,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-15,TRADER JOE'S #552,-92.69,Visa\n2026-05-15,XFINITY INTERNET,-79.99,Checking\n2026-05-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-05-16,TRADER JOE'S #552,-109.17,Visa\n2026-05-17,SAFEWAY #1234,-50.85,Visa\n2026-05-17,SHELL OIL 5744,-44.31,Visa\n2026-05-17,STARBUCKS STORE 1123,-33.66,Visa\n2026-05-17,TARGET 00012,-53.7,Visa\n2026-05-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-05-18,STARBUCKS STORE 1123,-35.0,Visa\n2026-05-19,TARGET 00012,-16.86,Visa\n2026-05-19,TST* PIZZA PLACE,-22.48,Visa\n2026-05-20,SAFEWAY #1234,-81.27,Visa\n2026-05-20,SHELL OIL 5744,-50.88,Visa\n2026-05-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-05-20,TST* PIZZA PLACE,-8.21,Visa\n2026-05-21,STARBUCKS STORE 1123,-31.79,Visa\n2026-05-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-05-23,STARBUCKS STORE 1123,-10.29,Visa\n2026-05-23,TRADER JOE'S #552,-85.44,Visa\n2026-05-24,COSTCO WHSE #0123,-51.95,Visa\n2026-05-24,TST* PIZZA PLACE,-21.19,Visa\n2026-05-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-05-25,SQ *BLUE BOTTLE COFFEE,-35.24,Visa\n2026-05-26,SAFEWAY #1234,-90.92,Visa\n2026-05-29,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-05-29,SQ *BLUE BOTTLE COFFEE,-39.18,Visa\n2026-05-30,COSTCO WHSE #0123,-135.43,Visa\n2026-05-31,DOORDASH*THAI PALACE,-14.26,Visa\n2026-05-31,TRADER JOE'S #552,-43.46,Visa\n2026-06-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-06-02,PLANET FITNESS #1123,-24.99,Checking\n2026-06-02,SQ *BLUE BOTTLE COFFEE,-44.21,Visa\n2026-06-03,CHIPOTLE 2231,-9.64,Visa\n2026-06-03,NETFLIX.COM,-15.49,Visa\n2026-06-04,AMAZON MKTPLACE PMTS,-58.08,Visa\n2026-06-04,SHELL OIL 5744,-42.08,Visa\n2026-06-05,GEICO INSURANCE,-128.5,Checking\n2026-06-06,AMAZON MKTPLACE PMTS,-74.35,Visa\n2026-06-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-06-06,TRADER JOE'S #552,-104.01,Visa\n2026-06-07,COSTCO WHSE #0123,-103.22,Visa\n2026-06-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-06-08,HULU 877-8244858 CA,-14.99,Visa\n2026-06-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-06-09,TST* PIZZA PLACE,-19.69,Visa\n2026-06-10,COSTCO WHSE #0123,-72.15,Visa\n2026-06-10,SPOTIFY USA,-11.99,Visa\n2026-06-12,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-12,CITY ELECTRIC CO,-91.62,Checking\n2026-06-12,DOORDASH*THAI PALACE,-38.61,Visa\n2026-06-13,SAFEWAY #1234,-53.1,Visa\n2026-06-14,DISNEY PLUS,-13.99,Visa\n2026-06-14,TRADER JOE'S #552,-106.64,Visa\n2026-06-15,STARBUCKS STORE 1123,-17.63,Visa\n2026-06-15,XFINITY INTERNET,-79.99,Checking\n2026-06-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-06-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-06-20,COSTCO WHSE #0123,-128.74,Visa\n2026-06-20,DOORDASH*THAI PALACE,-11.76,Visa\n2026-06-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-06-21,SAFEWAY #1234,-105.47,Visa\n2026-06-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-06-22,SAFEWAY #1234,-133.65,Visa\n2026-06-23,TRADER JOE'S #552,-58.06,Visa\n2026-06-25,CHEVRON 0091,-38.47,Visa\n2026-06-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-06-25,STARBUCKS STORE 1123,-20.98,Visa\n2026-06-26,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-06-26,CHIPOTLE 2231,-27.73,Visa\n2026-06-27,SAFEWAY #1234,-138.43,Visa\n2026-06-27,TARGET 00012,-33.21,Visa\n2026-06-28,DOORDASH*THAI PALACE,-41.68,Visa\n2026-06-28,SAFEWAY #1234,-63.4,Visa\n2026-06-30,SHELL OIL 5744,-53.23,Visa\n2026-06-30,STARBUCKS STORE 1123,-23.86,Visa\n2026-07-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-07-01,SAFEWAY #1234,-42.0,Visa\n2026-07-02,AMAZON MKTPLACE PMTS,-85.17,Visa\n2026-07-02,PLANET FITNESS #1123,-24.99,Checking\n2026-07-03,NETFLIX.COM,-15.49,Visa\n2026-07-03,STARBUCKS STORE 1123,-14.47,Visa\n2026-07-04,SAFEWAY #1234,-65.45,Visa\n2026-07-05,GEICO INSURANCE,-128.5,Checking\n2026-07-05,SAFEWAY #1234,-139.42,Visa\n2026-07-05,SQ *BLUE BOTTLE COFFEE,-36.79,Visa\n2026-07-06,CHEVRON 0091,-53.76,Visa\n2026-07-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-07-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-07-08,AMAZON MKTPLACE PMTS,-13.11,Visa\n2026-07-08,HULU 877-8244858 CA,-14.99,Visa\n2026-07-08,STARBUCKS STORE 1123,-23.0,Visa\n2026-07-09,ADOBE CREATIVE CLOUD,-59.99,Visa\n2026-07-09,TARGET 00012,-79.9,Visa\n2026-07-10,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-10,SHELL OIL 5744,-41.78,Visa\n2026-07-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-07-10,SPOTIFY USA,-11.99,Visa\n2026-07-10,STARBUCKS STORE 1123,-35.09,Visa\n2026-07-11,CHEVRON 0091,-43.23,Visa\n2026-07-11,TRADER JOE'S #552,-73.23,Visa\n2026-07-11,TST* PIZZA PLACE,-19.59,Visa\n2026-07-12,CITY ELECTRIC CO,-103.62,Checking\n2026-07-12,TRADER JOE'S #552,-75.07,Visa\n2026-07-13,CHIPOTLE 2231,-40.32,Visa\n2026-07-14,DISNEY PLUS,-13.99,Visa\n2026-07-14,STARBUCKS STORE 1123,-9.55,Visa\n2026-07-15,COSTCO WHSE #0123,-117.32,Visa\n2026-07-15,XFINITY INTERNET,-79.99,Checking\n2026-07-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-07-16,CHEVRON 0091,-55.61,Visa\n2026-07-16,TST* PIZZA PLACE,-33.02,Visa\n2026-07-17,AMAZON MKTPLACE PMTS,-18.64,Visa\n2026-07-17,COSTCO WHSE #0123,-114.05,Visa\n2026-07-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-07-18,CHEVRON 0091,-51.4,Visa\n2026-07-18,SAFEWAY #1234,-48.97,Visa\n2026-07-19,CHIPOTLE 2231,-6.14,Visa\n2026-07-19,COSTCO WHSE #0123,-90.8,Visa\n2026-07-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-07-20,TARGET 00012,-31.67,Visa\n2026-07-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-07-21,TRADER JOE'S #552,-59.65,Visa\n2026-07-22,CHEVRON 0091,-56.41,Visa\n2026-07-23,STARBUCKS STORE 1123,-19.93,Visa\n2026-07-24,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-07-24,DOORDASH*THAI PALACE,-8.55,Visa\n2026-07-25,COSTCO WHSE #0123,-57.86,Visa\n2026-07-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-07-26,TRADER JOE'S #552,-83.97,Visa\n2026-07-26,TST* PIZZA PLACE,-14.37,Visa\n2026-07-27,TRADER JOE'S #552,-43.03,Visa\n2026-07-28,AMAZON MKTPLACE PMTS,-23.06,Visa\n2026-07-31,SHELL OIL 5744,-60.8,Visa\n2026-08-01,CHIPOTLE 2231,-21.8,Visa\n2026-08-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-08-01,TRADER JOE'S #552,-66.7,Visa\n2026-08-02,PLANET FITNESS #1123,-24.99,Checking\n2026-08-02,TRADER JOE'S #552,-113.83,Visa\n2026-08-03,NETFLIX.COM,-15.49,Visa\n2026-08-05,CHEVRON 0091,-53.24,Visa\n2026-08-05,GEICO INSURANCE,-128.5,Checking\n2026-08-05,SQ *BLUE BOTTLE COFFEE,-17.79,Visa\n2026-08-05,TARGET 00012,-46.03,Visa\n2026-08-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-08-07,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-07,COSTCO WHSE #0123,-77.0,Visa\n2026-08-08,HULU 877-8244858 CA,-17.99,Visa\n2026-08-08,SAFEWAY #1234,-40.19,Visa\n2026-08-09,COSTCO WHSE #0123,-126.3,Visa\n2026-08-10,CHIPOTLE 2231,-23.06,Visa\n2026-08-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-08-10,SPOTIFY USA,-11.99,Visa\n2026-08-10,TRADER JOE'S #552,-71.08,Visa\n2026-08-11,STARBUCKS STORE 1123,-9.16,Visa\n2026-08-12,CITY ELECTRIC CO,-89.74,Checking\n2026-08-14,CHIPOTLE 2231,-16.85,Visa\n2026-08-14,DISNEY PLUS,-13.99,Visa\n2026-08-15,COSTCO WHSE #0123,-126.41,Visa\n2026-08-15,XFINITY INTERNET,-79.99,Checking\n2026-08-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-08-16,CHIPOTLE 2231,-30.12,Visa\n2026-08-16,TRADER JOE'S #552,-70.51,Visa\n2026-08-17,AMAZON MKTPLACE PMTS,-42.0,Visa\n2026-08-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-08-19,DOORDASH*THAI PALACE,-35.8,Visa\n2026-08-20,DOORDASH*THAI PALACE,-45.07,Visa\n2026-08-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-08-21,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-08-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-08-22,SAFEWAY #1234,-89.85,Visa\n2026-08-23,AMAZON MKTPLACE PMTS,-62.35,Visa\n2026-08-23,COSTCO WHSE #0123,-123.88,Visa\n2026-08-23,SHELL OIL 5744,-38.03,Visa\n2026-08-24,CHIPOTLE 2231,-28.19,Visa\n2026-08-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-08-25,TRADER JOE'S #552,-90.07,Visa\n2026-08-26,CHIPOTLE 2231,-47.85,Visa\n2026-08-27,TST* PIZZA PLACE,-15.86,Visa\n2026-08-28,SQ *BLUE BOTTLE COFFEE,-14.15,Visa\n2026-08-29,SAFEWAY #1234,-62.01,Visa\n2026-08-30,SAFEWAY #1234,-108.06,Visa\n2026-08-31,TRADER JOE'S #552,-112.61,Visa\n2026-09-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-09-02,PLANET FITNESS #1123,-24.99,Checking\n2026-09-02,TST* PIZZA PLACE,-26.82,Visa\n2026-09-03,NETFLIX.COM,-15.49,Visa\n2026-09-03,TARGET 00012,-16.24,Visa\n2026-09-04,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-04,COSTCO WHSE #0123,-49.9,Visa\n2026-09-04,SQ *BLUE BOTTLE COFFEE,-13.73,Visa\n2026-09-05,GEICO INSURANCE,-128.5,Checking\n2026-09-05,TRADER JOE'S #552,-111.94,Visa\n2026-09-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-09-06,SAFEWAY #1234,-103.51,Visa\n2026-09-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-09-08,AMAZON MKTPLACE PMTS,-41.65,Visa\n2026-09-08,HULU 877-8244858 CA,-17.99,Visa\n2026-09-08,SAFEWAY #1234,-64.38,Visa\n2026-09-09,DOORDASH*THAI PALACE,-9.69,Visa\n2026-09-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-09-10,SPOTIFY USA,-11.99,Visa\n2026-09-12,CITY ELECTRIC CO,-100.86,Checking\n2026-09-12,SHELL OIL 5744,-55.93,Visa\n2026-09-12,SQ *BLUE BOTTLE COFFEE,-39.74,Visa\n2026-09-12,TRADER JOE'S #552,-39.27,Visa\n2026-09-13,TRADER JOE'S #552,-73.11,Visa\n2026-09-13,TST* PIZZA PLACE,-7.83,Visa\n2026-09-14,DISNEY PLUS,-13.99,Visa\n2026-09-14,TST* PIZZA PLACE,-44.49,Visa\n2026-09-15,SAFEWAY #1234,-46.26,Visa\n2026-09-15,XFINITY INTERNET,-79.99,Checking\n2026-09-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-09-16,TARGET 00012,-26.27,Visa\n2026-09-18,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-09-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-09-18,CHIPOTLE 2231,-25.35,Visa\n2026-09-19,AMAZON MKTPLACE PMTS,-49.57,Visa\n2026-09-19,CAPITAL ONE LATE FEE,-39.0,Checking\n2026-09-19,COSTCO WHSE #0123,-55.72,Visa\n2026-09-20,COSTCO WHSE #0123,-69.2,Visa\n2026-09-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-09-21,SQ *BLUE BOTTLE COFFEE,-23.68,Visa\n2026-09-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-09-22,PEACOCK TV,-7.99,Visa\n2026-09-22,SAFEWAY #1234,-78.77,Visa\n2026-09-25,CHIPOTLE 2231,-43.14,Visa\n2026-09-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-09-25,SAFEWAY #1234,-54.5,Visa\n2026-09-26,TRADER JOE'S #552,-61.42,Visa\n2026-09-26,TST* PIZZA PLACE,-15.72,Visa\n2026-09-27,SAFEWAY #1234,-45.74,Visa\n2026-09-28,CHIPOTLE 2231,-15.78,Visa\n2026-09-28,SHELL OIL 5744,-60.32,Visa\n2026-09-30,TARGET 00012,-23.03,Visa\n2026-09-30,TST* PIZZA PLACE,-35.81,Visa\n2026-10-01,OAK RIDGE APARTMENTS RENT,-1850.0,Checking\n2026-10-01,TST* PIZZA PLACE,-36.75,Visa\n2026-10-02,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-02,PLANET FITNESS #1123,-24.99,Checking\n2026-10-03,AMAZON MKTPLACE PMTS,-74.08,Visa\n2026-10-03,NETFLIX.COM,-15.49,Visa\n2026-10-03,SAFEWAY #1234,-56.36,Visa\n2026-10-04,COSTCO WHSE #0123,-92.76,Visa\n2026-10-04,SHELL OIL 5744,-47.55,Visa\n2026-10-04,TARGET 00012,-612.37,Visa\n2026-10-05,GEICO INSURANCE,-128.5,Checking\n2026-10-05,TARGET 00012,-44.3,Visa\n2026-10-06,COINBASE.COM ACH TRANSFER,-100.0,Checking\n2026-10-06,TRADER JOE'S #552,-102.67,Visa\n2026-10-07,NAVIENT STUDENT LOAN PMT,-220.0,Checking\n2026-10-07,SQ *BLUE BOTTLE COFFEE,-40.46,Visa\n2026-10-08,HULU 877-8244858 CA,-17.99,Visa\n2026-10-08,SQ *BLUE BOTTLE COFFEE,-8.17,Visa\n2026-10-10,CHEVRON 0091,-49.77,Visa\n2026-10-10,SAFEWAY #1234,-50.32,Visa\n2026-10-10,SPOTIFY P1A2B3C,-11.99,Mastercard\n2026-10-10,SPOTIFY USA,-11.99,Visa\n2026-10-10,TST* PIZZA PLACE,-13.21,Visa\n2026-10-11,BEST BUY 00342,-1149.99,Visa\n2026-10-11,CHEVRON 0091,-45.55,Visa\n2026-10-11,SAFEWAY #1234,-66.67,Visa\n2026-10-12,CITY ELECTRIC CO,-212.4,Checking\n2026-10-12,TST* PIZZA PLACE,-34.91,Visa\n2026-10-14,AMAZON MKTPLACE PMTS,-87.71,Visa\n2026-10-14,DISNEY PLUS,-13.99,Visa\n2026-10-14,SHELL OIL 5744,-47.21,Visa\n2026-10-15,TST* PIZZA PLACE,-41.38,Visa\n2026-10-15,XFINITY INTERNET,-79.99,Checking\n2026-10-16,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-16,CAPITAL ONE PAYMENT THANK YOU,-85.0,Checking\n2026-10-17,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-17,STARBUCKS STORE 1123,-23.88,Visa\n2026-10-17,TRADER JOE'S #552,-103.15,Visa\n2026-10-18,APPLE.COM/BILL CALM APP,-6.99,Visa\n2026-10-18,DOORDASH*THAI PALACE,-25.54,Visa\n2026-10-18,SQ *CITY AUTO REPAIR,-480.0,Visa\n2026-10-18,TRADER JOE'S #552,-53.77,Visa\n2026-10-20,AMAZON MKTPLACE PMTS,-18.41,Visa\n2026-10-20,DOORDASH*THAI PALACE,-27.18,Visa\n2026-10-20,T-MOBILE AUTOPAY,-140.0,Checking\n2026-10-20,TRADER JOE'S #552,-80.21,Visa\n2026-10-21,TARGET 00012,-62.91,Visa\n2026-10-21,TOYOTA FINANCIAL AUTO PAY,-389.0,Checking\n2026-10-22,PEACOCK TV,-7.99,Visa\n2026-10-22,SQ *BLUE BOTTLE COFFEE,-47.84,Visa\n2026-10-23,TRADER JOE'S #552,-65.23,Visa\n2026-10-24,CHIPOTLE 2231,-31.64,Visa\n2026-10-24,COSTCO WHSE #0123,-132.71,Visa\n2026-10-25,COSTCO WHSE #0123,-63.87,Visa\n2026-10-25,GOOGLE ONE STORAGE,-2.99,Visa\n2026-10-26,CHIPOTLE 2231,-31.87,Visa\n2026-10-27,TRADER JOE'S #552,-51.93,Visa\n2026-10-28,TRADER JOE'S #552,-47.08,Visa\n2026-10-30,ACME CORP PAYROLL DIRECT DEP,3150.0,Checking\n2026-10-30,COSTCO WHSE #0123,-101.13,Visa\n2026-10-31,TRADER JOE'S #552,-95.62,Visa\n", "config": {"known_subscriptions": ["netflix", "hulu", "spotify", "disney", "amazon prime", "google one"], "large_purchase_threshold": 250, "debts": [{"name": "Capital One Visa", "kind": "credit card", "match": ["capital one payment"], "balance": 3200.0, "apr": 27.49, "minimum_payment": 85.0}, {"name": "Toyota auto loan", "kind": "auto loan", "match": ["toyota financial"], "balance": 14250.0, "apr": 6.4, "minimum_payment": 389.0}, {"name": "Navient student loan", "kind": "student loan", "match": ["navient"], "balance": 18900.0, "apr": 5.05, "minimum_payment": 220.0}]}};
 </script>
 <script>
 /* Hearth analysis engine. A line-by-line port of household_finance/analysis.py + data.py,
@@ -437,7 +452,9 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
     ['quarterly', 91, 10, 4], ['semiannual', 182, 15, 2], ['annual', 365, 20, 1]
   ];
   var OVERLAP_CATS = new Set(['Streaming & Media', 'Fitness', 'Gaming', 'News & Reading']);
-  var NON_SUB_CATS = new Set(['Debt Payments', 'Utilities', 'Insurance', 'Housing', 'Income', 'Transfers',
+  // Money moved between your own accounts or into savings/investments: not income, spending or a bill.
+  var MOVED = new Set(['Transfers', 'Savings & Investing']);
+  var NON_SUB_CATS = new Set(['Debt Payments', 'Utilities', 'Insurance', 'Housing', 'Income', 'Transfers', 'Savings & Investing',
     'Groceries', 'Transport']);
 
   // ------------------------------------------------------------------ helpers
@@ -510,7 +527,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
     txns.forEach(function (t) {
       var k = monthOf(t.date);
       if (!byMonth.has(k)) byMonth.set(k, { income: 0, spending: 0 });
-      if (t.category === 'Transfers') return;
+      if (MOVED.has(t.category)) return;
       var m = byMonth.get(k);
       if (t.amount > 0) m.income += t.amount;
       else { m.spending += spend(t); byCat.set(t.category, (byCat.get(t.category) || 0) + spend(t)); }
@@ -550,7 +567,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
     if (minOcc == null) minOcc = 3;
     if (!txns.length) return [];
     var end = dayNum(txns[txns.length - 1].date);
-    var groups = groupBy(txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; }),
+    var groups = groupBy(txns.filter(function (t) { return out(t) && !MOVED.has(t.category); }),
       function (t) { return t.merchant; });
     var results = [];
     groups.forEach(function (items, merchant) {
@@ -824,7 +841,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
       new_merchants_large_charges: [], fees_and_interest: [] };
     if (!txns.length) return empty;
     var end = dayNum(txns[txns.length - 1].date), recentStart = end - recentDays;
-    var outs = txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; });
+    var outs = txns.filter(function (t) { return out(t) && !MOVED.has(t.category); });
     var byM = groupBy(outs, function (t) { return t.merchant; });
     var byC = new Map();
     outs.forEach(function (t) { if (!byC.has(t.category)) byC.set(t.category, []); byC.get(t.category).push(spend(t)); });
@@ -887,7 +904,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
     normalizeMerchant: normalizeMerchant, categorize: categorize, completeMonths: completeMonths,
     overview: overview, findRecurring: findRecurring, findSubscriptions: findSubscriptions,
     trackDebts: trackDebts, compareRecurring: compareRecurring, findUnusual: findUnusual, payoff: payoff,
-    dayNum: dayNum, isoOf: isoOf, r2: r2
+    dayNum: dayNum, isoOf: isoOf, r2: r2, MOVED: MOVED
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1145,7 +1162,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
 (function (root) {
   'use strict';
   var E = root.HearthEngine;
-  var NON_SPEND = { Transfers: 1, Income: 1 };
+  var NON_SPEND = { Transfers: 1, 'Savings & Investing': 1, Income: 1 };
 
   function r2(x) { return E.r2(x); }
   function monthOf(iso) { return iso.slice(0, 7); }
@@ -1159,7 +1176,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function spend(t) { return t.amount < 0 ? -t.amount : 0; }
   function isSpend(t) { return t.amount < 0 && !NON_SPEND[t.category]; }
-  function isIncome(t) { return t.amount > 0 && t.category !== 'Transfers'; }
+  function isIncome(t) { return t.amount > 0 && !E.MOVED.has(t.category); }
 
   /* Spending per category for one month. */
   function categoryTotals(txns, month) {
@@ -1232,11 +1249,12 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
 
   /* Cash flow for a month: income sources -> categories (+ saved). */
   function cashFlow(txns, month) {
-    var inc = {}, out = {};
+    var inc = {}, out = {}, invested = 0;
     txns.forEach(function (t) {
       if (monthOf(t.date) !== month) return;
       if (isIncome(t)) inc[t.merchant] = (inc[t.merchant] || 0) + t.amount;
       else if (isSpend(t)) out[t.category] = (out[t.category] || 0) + spend(t);
+      else if (t.amount < 0 && t.category === 'Savings & Investing') invested += spend(t);
     });
     function top(o, n, other) {
       var e = Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
@@ -1246,7 +1264,7 @@ window.HEARTH_SAMPLE={"csv": "Date,Description,Amount,Account\n2026-05-01,ACME C
     }
     var income = r2(sum(Object.keys(inc).map(function (k) { return inc[k]; })));
     var spending = r2(sum(Object.keys(out).map(function (k) { return out[k]; })));
-    return { month: month, income: income, spending: spending, net: r2(income - spending),
+    return { month: month, income: income, spending: spending, net: r2(income - spending), invested: r2(invested),
       sources: top(inc, 3, 'Other income'), categories: top(out, 7, 'Everything else') };
   }
 
@@ -1425,12 +1443,16 @@ var CATS = {
   'Memberships': ['#f59e0b', '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'],
   'Fees & Interest': ['#dc2626', '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'],
   'Income': ['#16a34a', '<path d="M12 3v14M6 11l6 6 6-6M4 21h16"/>'],
+  'Gas & Fuel': ['#c2410c', '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>'],
+  'Savings & Investing': ['#0d9488', '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'],
   'Transfers': ['#94a3b8', '<path d="M4 8h14l-3-3M20 16H6l3 3"/>'],
   'Uncategorized': ['#9ca3af', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3 2.5c-.5.2-.5.6-.5 1.5M12 17h.01"/>']
 };
 var OTHER_COLORS = ['#f43f5e', '#06b6d4', '#84cc16', '#d946ef', '#fb923c', '#3b82f6'];
 function catColor(c) {
   if (CATS[c]) return CATS[c][0];
+  var cc = (S && S.customCats || []).filter(function (x) { return x.name === c; })[0];
+  if (cc && cc.color) return cc.color;
   var h = 0; for (var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
   return OTHER_COLORS[h % OTHER_COLORS.length];
 }
@@ -1439,6 +1461,13 @@ function catIcon(c, size) {
   return '<span class="cat-ico" style="--c:' + catColor(c) + (size ? ';--s:' + size + 'px' : '') + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg></span>';
 }
 var ALL_CATS = Object.keys(CATS);
+// Categories that are money moved between your own accounts: not spending, income or bills.
+var MOVED_CATS = { 'Transfers': 1, 'Savings & Investing': 1 };
+function allCats() {
+  var seen = {}, out = [];
+  ALL_CATS.concat((S.customCats || []).map(function (c) { return c.name; })).forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
+  return out;
+}
 
 // ------------------------------------------------------------------ formatting
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1483,8 +1512,9 @@ function toast(msg) {
 function defaults() {
   return { v: 2, sample: false, txns: [], imports: [],
     cfg: { debts: [], known_subscriptions: [], large_purchase_threshold: 250 },
-    settings: { level: 1, theme: 'system', sensitivity: 3, alerts: false, sub: {} },
-    decisions: {}, dismissed: {}, rules: {}, overrides: {}, budgets: {}, goals: [], assets: [], netHistory: {}, reviewSeen: null };
+    settings: { level: 1, theme: 'system', sensitivity: 3, alerts: false, sub: {}, sort: {} },
+    decisions: {}, dismissed: {}, rules: {}, overrides: {}, budgets: {}, goals: [], assets: [], netHistory: {}, reviewSeen: null,
+    customCats: [], notBills: {} };
 }
 function migrate(s) {
   var d = defaults();
@@ -1495,10 +1525,11 @@ function migrate(s) {
   if (typeof out.settings.level === 'string') out.settings.level = { beginner: 1, intermediate: 2, advanced: 3 }[out.settings.level.toLowerCase()] || 1;
   out.settings.level = Math.min(3, Math.max(1, +out.settings.level || 1));
   if (!out.settings.sub || typeof out.settings.sub !== 'object') out.settings.sub = {};
+  if (!out.settings.sort || typeof out.settings.sort !== 'object') out.settings.sort = {};
   if (!Array.isArray(out.txns)) out.txns = [];
   out.txns = out.txns.filter(function (t) { return t && typeof t.date === 'string' && typeof t.amount === 'number'; });
-  ['decisions', 'dismissed', 'rules', 'overrides', 'budgets', 'netHistory'].forEach(function (k) { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });
-  ['goals', 'assets', 'imports'].forEach(function (k) { if (!Array.isArray(out[k])) out[k] = []; });
+  ['decisions', 'dismissed', 'rules', 'overrides', 'budgets', 'netHistory', 'notBills'].forEach(function (k) { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });
+  ['goals', 'assets', 'imports', 'customCats'].forEach(function (k) { if (!Array.isArray(out[k])) out[k] = []; });
   out.v = 2;
   return out;
 }
@@ -1545,6 +1576,7 @@ function analyse() {
   R = { t: t, ov: E.overview(t), subs: E.findSubscriptions(t, cfg), debts: E.trackDebts(t, cfg),
     cmp: E.compareRecurring(t, S.bills && S.bills.a, S.bills && S.bills.b), unusual: E.findUnusual(t, cfg, +S.settings.sensitivity || 3, 90),
     recurring: E.findRecurring(t, 2) };
+  dropNotBills(R);
   R.plan = IN.plan(t, R.recurring, S.goals);
   R.budget = IN.budgetStatus(t, S.budgets);
   R.months = E.completeMonths(t);
@@ -1555,6 +1587,25 @@ function analyse() {
     if (d && d.state === 'cancel' && E.dayNum(s.last_charge) > E.dayNum(d.at) + 3) R.stillCharging.push(s);
   });
   return R;
+}
+/* Remove merchants the user marked "not a bill" from recurring charges, subscriptions and the month comparison. */
+function dropNotBills(R) {
+  var nb = S.notBills, keep = function (x) { return !nb[x.merchant]; };
+  R.hiddenBills = R.recurring.filter(function (r) { return nb[r.merchant]; });
+  R.recurring = R.recurring.filter(keep);
+  var sb = R.subs;
+  sb.subscriptions = sb.subscriptions.filter(keep);
+  sb.stopped = sb.subscriptions.filter(function (x) { return !x.active; }).map(function (x) { return x.merchant; });
+  var act = sb.subscriptions.filter(function (x) { return x.active; }), yr = act.reduce(function (a, x) { return a + x.annualized_cost; }, 0);
+  sb.active_count = act.length; sb.active_annual_cost = E.r2(yr); sb.active_monthly_cost = E.r2(yr / 12);
+  var c = R.cmp;
+  if (c && !c.error) {
+    c.items = c.items.filter(keep);
+    var ta = 0, tb = 0, bc = {};
+    c.items.forEach(function (r) { ta += r.a; tb += r.b; var k = bc[r.category] = bc[r.category] || {}; k[c.month_a] = E.r2((k[c.month_a] || 0) + r.a); k[c.month_b] = E.r2((k[c.month_b] || 0) + r.b); k.change = E.r2(k[c.month_b] - k[c.month_a]); });
+    c.total_recurring = { change: E.r2(tb - ta) }; c.total_recurring[c.month_a] = E.r2(ta); c.total_recurring[c.month_b] = E.r2(tb);
+    c.by_category = bc;
+  }
 }
 function changed() { R = null; save(); render(); }
 function subState(s) { var d = S.decisions[s.merchant]; return d ? d.state : null; }
@@ -1718,7 +1769,8 @@ function donut(items, center, sub, active) {
 
 /* Cash flow: one income bar on the left, a band to each spending category (and "Saved") on the right. */
 function sankey(cf) {
-  var W = 340, rows = cf.categories.slice(), saved = cf.net > 0 ? cf.net : 0, short = cf.net < 0 ? -cf.net : 0;
+  var W = 340, rows = cf.categories.slice(), inv = cf.invested || 0, left = cf.net - inv, saved = left > 0 ? left : 0, short = left < 0 ? -left : 0;
+  if (inv) rows.push({ name: 'Invested', value: inv, color: catColor('Savings & Investing') });
   if (saved) rows.push({ name: 'Saved', value: saved, color: 'var(--mint)' });
   var total = Math.max(cf.income + short, 1), gap = 6, nodeH = 230, MINH = 24, H = nodeH + gap * (rows.length - 1) + 30;
   var scale = nodeH / total, x0 = 0, x1 = 16, x2 = 176, x3 = 190;
@@ -1959,16 +2011,20 @@ function viewTransactions() {
   var list = A.t.filter(function (t) {
     return (!q || t.description.toLowerCase().indexOf(q) >= 0 || t.merchant.toLowerCase().indexOf(q) >= 0) && (!txCat || t.category === txCat);
   }).slice().reverse();
+  var ts = S.settings.sort.tx || 'new';
+  if (ts === 'old') list.reverse();
+  else if (ts === 'big') list.sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
   var cats = Array.from(new Set(A.t.map(function (t) { return t.category; }))).sort();
   var out = list.filter(function (t) { return t.amount < 0; }).reduce(function (a, t) { return a - t.amount; }, 0);
   var h = '<div class="card stack"><label class="search" for="txSearch">' + icon('search', 18) + '<input id="txSearch" type="search" placeholder="Search merchants" value="' + esc(txQuery) + '" autocomplete="off"></label>' +
     '<label class="field" for="txCat"><span class="sr">Category</span><select id="txCat"><option value="">All categories</option>' + cats.map(function (c) { return '<option' + (c === txCat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+    sortChips('tx', [['new', 'Newest'], ['old', 'Oldest'], ['big', 'Largest']], ts) +
     '<p class="mute small">' + plural(list.length, 'transaction') + (out ? ' · ' + fmt(out, true) + ' spent' : '') + '. Tap one to change its category.</p></div>';
   var shown = list.slice(0, txLimit), lastDay = null, body = '';
   shown.forEach(function (t) {
-    if (t.date !== lastDay) { body += (lastDay ? '</div>' : '') + '<div class="day-head">' + esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date)) + '</div><div class="card tx-group">'; lastDay = t.date; }
+    if (ts !== 'big' && t.date !== lastDay || ts === 'big' && lastDay === null) { body += (lastDay ? '</div>' : '') + '<div class="day-head">' + (ts === 'big' ? 'Largest first' : esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date))) + '</div><div class="card tx-group">'; lastDay = t.date; }
     var custom = S.overrides[txKey(t)] || S.rules[t.merchant];
-    body += '<button class="tx-row" data-tx="' + esc(txKey(t)) + '">' + catIcon(t.category, 34) + '<span class="wrap"><b>' + esc(titleCase(t.merchant)) + '</b><span class="mute small">' + esc(t.category) + (custom ? ' · edited' : '') + (S.settings.level > 1 ? ' · ' + esc(t.account) : '') + '</span></span><span class="amount num ' + (t.amount > 0 ? 'pos' : '') + '">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</span></button>';
+    body += '<button class="tx-row" data-tx="' + esc(txKey(t)) + '">' + catIcon(t.category, 34) + '<span class="wrap"><b>' + esc(titleCase(t.merchant)) + '</b><span class="mute small">' + (ts === 'big' ? esc(dateLabel(t.date, true)) + ' · ' : '') + esc(t.category) + (custom ? ' · edited' : '') + (S.settings.level > 1 ? ' · ' + esc(t.account) : '') + '</span></span><span class="amount num ' + (t.amount > 0 ? 'pos' : '') + '">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</span></button>';
   });
   if (lastDay) body += '</div>';
   if (!shown.length) body = '<div class="card empty">' + icon('search') + '<p>No transactions match.</p></div>';
@@ -1987,20 +2043,13 @@ function txSheet(key) {
   if (!t) return;
   var same = S.txns.filter(function (x) { return x.merchant === t.merchant; }).length;
   var h = '<div class="tx-detail">' + catIcon(t.category, 48) + '<div class="wrap"><div class="amount num" style="font-size:1.6rem">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</div><div class="mute">' + esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date)) + ' · ' + esc(t.account) + '</div><div class="mono">' + esc(t.description) + '</div></div></div>' +
-    '<h4>Category</h4><div class="cat-grid">' + ALL_CATS.map(function (c) {
-      return '<button class="cat-pick' + (c === t.category ? ' on' : '') + '" data-setcat="' + esc(c) + '">' + catIcon(c, 30) + '<span>' + esc(c) + '</span></button>';
-    }).join('') + '</div>' +
+    '<h4>Category</h4>' + catGrid(t.category) +
     (same > 1 ? '<label class="check" for="ruleAll"><input type="checkbox" id="ruleAll" checked> Always use this for ' + esc(titleCase(t.merchant)) + ' (' + same + ' transactions)</label>' : '') +
     (S.overrides[key] || S.rules[t.merchant] ? '<button class="btn ghost" data-act="tx-reset" data-key="' + esc(key) + '">Undo my category change</button>' : '');
   openSheet(titleCase(t.merchant), h);
   $('#sheet').dataset.txkey = key; $('#sheet').dataset.txmerchant = t.merchant;
+  catCtx = { txKey: key, merchant: t.merchant };
 }
-ACT['setcat'] = function (el) {
-  var sh = $('#sheet'), key = sh.dataset.txkey, m = sh.dataset.txmerchant, cat = el.dataset.setcat, all = $('#ruleAll') && $('#ruleAll').checked;
-  if (all) { S.rules[m] = cat; Object.keys(S.overrides).forEach(function (k) { if (S.txns.some(function (t) { return t.merchant === m && txKey(t) === k; })) delete S.overrides[k]; }); }
-  else S.overrides[key] = cat;
-  closeSheet(); haptic('light'); toast(all ? titleCase(m) + ' is now always ' + cat : 'Changed to ' + cat); changed();
-};
 ACT['tx-reset'] = function (el) {
   var key = el.dataset.key, m = $('#sheet').dataset.txmerchant;
   delete S.overrides[key]; delete S.rules[m]; closeSheet(); toast('Back to the original category'); changed();
@@ -2030,6 +2079,113 @@ ACT['unusual-info'] = function (el) {
   var c = { dup: T.duplicate, 'new': T.newLarge, out: T.outlier, spike: T.spike, fee: T.fees }[k];
   openSheet(c.title, explain(c));
 };
+
+/* ---- 35-categories.js ---- */
+/* Categories: the shared picker, creating your own categories, and the bill/merchant sheet. */
+var CUSTOM_COLORS = ['#8b5cf6', '#ec4899', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#6366f1', '#64748b', '#e11d48'];
+var catCtx = null; // what a category choice applies to: { merchant } or { txKey, merchant }
+
+function catGrid(current) {
+  return '<div class="cat-grid">' + allCats().map(function (c) {
+    return '<button class="cat-pick' + (c === current ? ' on' : '') + '" data-pickcat="' + esc(c) + '">' + catIcon(c, 30) + '<span>' + esc(c) + '</span>' +
+      (MOVED_CATS[c] ? '<small>not spending</small>' : '') + '</button>';
+  }).join('') + '<button class="cat-pick new" data-act="newcat">' + '<span class="cat-ico" style="--c:var(--mute);--s:30px">' + icon('plus') + '</span><span>New category</span></button></div>';
+}
+
+/* Apply a category choice to whatever the open sheet is about. */
+function applyCategory(cat) {
+  if (!catCtx) return;
+  var m = catCtx.merchant, all = catCtx.txKey ? ($('#ruleAll') ? $('#ruleAll').checked : true) : true;
+  if (all) {
+    S.rules[m] = cat;
+    // a merchant rule replaces one-off changes for that merchant
+    S.txns.forEach(function (t) { if (t.merchant === m) delete S.overrides[txKey(t)]; });
+  } else {
+    S.overrides[catCtx.txKey] = cat;
+  }
+  closeSheet(); haptic('light');
+  toast(all ? titleCase(m) + ' is now ' + cat + (MOVED_CATS[cat] ? ', not counted as spending' : '') : 'Changed to ' + cat);
+  catCtx = null; changed();
+}
+ACT['pickcat'] = function (el) { applyCategory(el.dataset.pickcat); };
+
+ACT['newcat'] = function () {
+  var ctx = catCtx;
+  openSheet('New category', '<form id="catForm" class="stack" novalidate>' +
+    '<label class="field" for="cName">Name<input id="cName" maxlength="28" placeholder="Pets, Kids, Crypto…"></label>' +
+    '<div class="field"><span>Color</span><div class="swatches" role="radiogroup" aria-label="Color">' + CUSTOM_COLORS.map(function (c, i) {
+      return '<button type="button" class="swatch" role="radio" aria-checked="' + (i === 0) + '" aria-label="Color ' + (i + 1) + '" data-swatch="' + c + '" style="--c:' + c + '"></button>';
+    }).join('') + '</div></div>' +
+    '<p class="small mute" id="cErr" role="alert"></p><div class="btns"><button class="btn primary" type="submit">Create' + (ctx ? ' and use it' : '') + '</button></div></form>');
+  catCtx = ctx; // openSheet doesn't touch it, but keep it explicit
+  var color = CUSTOM_COLORS[0];
+  $$('#catForm [data-swatch]').forEach(function (b) {
+    b.addEventListener('click', function () { color = b.dataset.swatch; $$('#catForm [data-swatch]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); });
+  });
+  $('#catForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('#cName').value.replace(/\s+/g, ' ').trim();
+    var clash = allCats().some(function (c) { return c.toLowerCase() === name.toLowerCase(); });
+    if (!name) { $('#cErr').textContent = 'Give the category a name.'; return; }
+    if (clash) { $('#cErr').textContent = 'You already have a category called ' + name + '.'; return; }
+    S.customCats.push({ name: name, color: color });
+    if (catCtx) applyCategory(name); else { closeSheet(); toast('Created ' + name); changed(); }
+  });
+};
+
+ACT['delcat'] = function (el) {
+  var name = el.dataset.name;
+  S.customCats = S.customCats.filter(function (c) { return c.name !== name; });
+  Object.keys(S.rules).forEach(function (m) { if (S.rules[m] === name) delete S.rules[m]; });
+  Object.keys(S.overrides).forEach(function (k) { if (S.overrides[k] === name) delete S.overrides[k]; });
+  delete S.budgets[name];
+  toast('Removed ' + name + '. Its items went back to their usual category.'); changed();
+};
+
+/* The sheet for one merchant or bill: what it is, its category, whether it's a bill. */
+function merchantSheet(merchant) {
+  var A = analyse(), tx = A.t.filter(function (t) { return t.merchant === merchant; });
+  if (!tx.length) return;
+  var cat = tx[tx.length - 1].category, out = tx.filter(function (t) { return t.amount < 0; });
+  var rec = A.recurring.filter(function (r) { return r.merchant === merchant; })[0] || (A.hiddenBills || []).filter(function (r) { return r.merchant === merchant; })[0];
+  var hidden = !!S.notBills[merchant];
+  var h = '<div class="tx-detail">' + catIcon(cat, 48) + '<div class="wrap"><div class="mute small">' + esc(cat) + (S.rules[merchant] ? ' · your rule' : '') + '</div>' +
+    (rec ? '<div class="amount num" style="font-size:1.4rem">' + fmt(rec.latest_amount, true) + ' <span class="mute small">per ' + CAD[rec.cadence] + '</span></div>' : '') +
+    '<div class="mute small">' + plural(out.length, 'charge') + ' · ' + fmt(out.reduce(function (a, t) { return a - t.amount; }, 0), true) + ' total</div></div></div>';
+  h += '<h4>Category for every ' + esc(titleCase(merchant)) + ' charge</h4>' + catGrid(cat);
+  h += '<p class="mute small">Transfers and Savings & Investing are money you moved, so they don\'t count as spending or bills.</p>';
+  if (rec || hidden) h += '<div class="btns"><button class="btn" data-act="notbill" data-merchant="' + esc(merchant) + '">' + (hidden ? 'Show as a bill again' : 'This isn\'t a bill') + '</button>' +
+    '<button class="btn ghost" data-act="see-tx" data-merchant="' + esc(merchant) + '">See transactions</button></div>';
+  else h += '<div class="btns"><button class="btn ghost" data-act="see-tx" data-merchant="' + esc(merchant) + '">See transactions</button></div>';
+  if (S.rules[merchant]) h += '<button class="btn ghost" data-act="rule-del-sheet" data-merchant="' + esc(merchant) + '">Go back to the original category</button>';
+  openSheet(titleCase(merchant), h);
+  catCtx = { merchant: merchant };
+}
+ACT['merchant'] = function (el) { merchantSheet(el.dataset.merchantOpen || el.dataset.merchant); };
+ACT['notbill'] = function (el) {
+  var m = el.dataset.merchant;
+  if (S.notBills[m]) { delete S.notBills[m]; toast(titleCase(m) + ' is a bill again'); }
+  else { S.notBills[m] = true; toast(titleCase(m) + ' won\'t be counted as a bill'); }
+  closeSheet(); haptic('light'); changed();
+};
+ACT['see-tx'] = function (el) { closeSheet(); txQuery = el.dataset.merchant.toLowerCase(); txCat = ''; go('spending', 'transactions'); };
+ACT['rule-del-sheet'] = function (el) { delete S.rules[el.dataset.merchant]; closeSheet(); toast('Back to the original category'); changed(); };
+
+/* Sort helper for lists of bills: by date, amount, name or category. */
+function sortBills(list, how, dateKey) {
+  var f = {
+    amount: function (a, b) { return (b.amount != null ? b.amount : b.latest_amount) - (a.amount != null ? a.amount : a.latest_amount); },
+    name: function (a, b) { return a.merchant < b.merchant ? -1 : a.merchant > b.merchant ? 1 : 0; },
+    category: function (a, b) { return a.category < b.category ? -1 : a.category > b.category ? 1 : f.amount(a, b); },
+    date: function (a, b) { return a[dateKey] < b[dateKey] ? -1 : a[dateKey] > b[dateKey] ? 1 : 0; }
+  };
+  return list.slice().sort(f[how] || f.date);
+}
+function sortChips(key, opts, cur) {
+  return '<div class="sortbar" role="group" aria-label="Sort"><span class="mute small">Sort</span>' + opts.map(function (o) {
+    return '<button class="chip sm" data-sort="' + key + ':' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>';
+  }).join('') + '</div>';
+}
 
 /* ---- 40-bills.js ---- */
 /* Bills: calendar of recurring charges, subscriptions review, month-over-month comparison. */
@@ -2069,17 +2225,21 @@ function viewCalendar() {
   // list of the month's bills
   var all = [];
   Object.keys(cal.days).forEach(function (k) { cal.days[k].forEach(function (x) { all.push(Object.assign({ day: +k }, x)); }); });
-  all.sort(function (a, b) { return a.day - b.day; });
-  if (all.length) h += '<div class="card"><h3>' + plural(all.length, 'bill') + ' this month</h3><div class="list">' + all.map(function (x) {
-    return '<div class="tx">' + '<span class="row wrap">' + avatar(x.merchant, x.category) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><br><span class="mute small">' + monthName(m, true) + ' ' + x.day + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span></span><span class="amount num ' + (x.paid ? 'mute' : '') + '">' + fmt(x.amount, true) + '</span></div>';
-  }).join('') + '</div></div>';
+  var bs = S.settings.sort.bills || 'date';
+  all = sortBills(all, bs, 'day');
+  var lastCat = null;
+  if (all.length) h += '<div class="card stack"><div class="row between wrapit"><h3>' + plural(all.length, 'bill') + ' this month</h3></div>' + sortChips('bills', [['date', 'Date'], ['amount', 'Amount'], ['name', 'Name'], ['category', 'Category']], bs) + '<div class="list">' + all.map(function (x) {
+    var head = bs === 'category' && x.category !== lastCat ? '<div class="group-head">' + catIcon(x.category, 22) + esc(x.category) + '</div>' : '';
+    lastCat = x.category;
+    return head + '<button class="tx-row" data-merchant-open="' + esc(x.merchant) + '">' + catIcon(x.category, 34) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><span class="mute small">' + monthName(m, true) + ' ' + x.day + ' · ' + (x.paid ? 'paid' : 'expected') + ' · ' + esc(x.category) + '</span></span><span class="amount num ' + (x.paid ? 'mute' : '') + '">' + fmt(x.amount, true) + '</span></button>';
+  }).join('') + '</div><p class="mute small">Tap a bill to change its category or mark it as not a bill.</p></div>';
   else h += '<div class="card empty">' + icon('bills') + '<p>No recurring bills found for this month.</p></div>';
   return h;
 }
 ACT['calday'] = function (el) {
   var iso = el.dataset.calday, A = analyse(), cal = IN.calendar(A.t, A.recurring, iso.slice(0, 7)), items = cal.days[+iso.slice(8)] || [];
   openSheet(weekday(iso) + ', ' + dateLabel(iso), '<div class="list">' + items.map(function (x) {
-    return '<div class="tx"><span class="row wrap">' + avatar(x.merchant, x.category) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><br><span class="mute small">' + esc(x.category) + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span></span><span class="amount num">' + fmt(x.amount, true) + '</span></div>';
+    return '<button class="tx-row" data-merchant-open="' + esc(x.merchant) + '">' + catIcon(x.category, 34) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><span class="mute small">' + esc(x.category) + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span><span class="amount num">' + fmt(x.amount, true) + '</span></button>';
   }).join('') + '</div>');
 };
 
@@ -2089,7 +2249,7 @@ function subCard(s) {
   var amounts = analyse().t.filter(function (t) { return t.merchant === s.merchant && t.amount < 0; }).map(function (t) { return -t.amount; });
   var reasons = lvl === 1 ? s.flags.map(function (f) { return T.flags[f] ? T.flags[f].title + '.' : ''; }).filter(Boolean) : s.reasons;
   var h = '<article class="card subcard" data-merchant="' + esc(s.merchant) + '"><div class="sub-top">' + catIcon(s.category, 44) +
-    '<div class="wrap"><h3>' + esc(titleCase(s.merchant)) + '</h3><div class="mono l2">' + esc(s.example_description) + '</div><div class="mute small">' + esc(s.category) + '</div></div>' +
+    '<div class="wrap"><h3>' + esc(titleCase(s.merchant)) + '</h3><div class="mono l2">' + esc(s.example_description) + '</div><button class="cat-chip" data-merchant-open="' + esc(s.merchant) + '" aria-label="Change category, now ' + esc(s.category) + '">' + esc(s.category) + ' ' + icon('down', 12) + '</button></div>' +
     '<div class="right"><div class="amount num">' + fmt(s.latest_amount, true) + '</div><div class="mute small">per ' + CAD[s.cadence] + '</div></div></div>';
   h += '<div class="row between wrapit"><span class="pill ' + v[0] + '">' + v[1] + '</span>' +
     '<span class="mute small num l2">' + (s.active ? fmt(s.annualized_cost) + ' a year' : 'last charged ' + dateLabel(s.last_charge)) + '</span>' +
@@ -2120,13 +2280,18 @@ function viewSubs() {
   h += '<div class="chips" role="group" aria-label="Filter subscriptions">' + Object.keys(labels).map(function (k) {
     return '<button class="chip" data-filter="' + k + '" aria-pressed="' + (subFilter === k) + '">' + labels[k] + ' · ' + groups[k].length + '</button>';
   }).join('') + '</div>';
-  var list = groups[subFilter];
+  var ss = S.settings.sort.subs || 'review';
+  var list = ss === 'review' ? groups[subFilter] : sortBills(groups[subFilter], ss === 'next' ? 'date' : ss, 'next_expected');
+  h += sortChips('subs', [['review', 'Review first'], ['amount', 'Amount'], ['name', 'Name'], ['next', 'Next charge']], ss);
   if (!list.length) h += '<div class="card empty">' + icon('leaf') + '<p>' + (subFilter === 'review' ? 'Nothing left to review. Nice work.' : 'Nothing here yet.') + '</p></div>';
   h += list.map(subCard).join('');
   if (A.subs.possible_annual_plans.length && (subFilter === 'review' || subFilter === 'active')) {
     h += '<div class="card"><h3>Possible yearly plans</h3><p class="mute small">Charged once at a subscription-type merchant. These may renew a year later.</p><div class="list">' +
       A.subs.possible_annual_plans.map(function (p) { return '<div class="tx"><span class="wrap"><b>' + esc(titleCase(p.merchant)) + '</b><br><span class="mute small">Paid ' + dateLabel(p.date) + ' · may renew around ' + dateLabel(p.renews_around) + '</span></span><span class="amount num">' + fmt(-p.amount, true) + '</span></div>'; }).join('') + '</div></div>';
   }
+  if (A.hiddenBills && A.hiddenBills.length) h += '<div class="card"><h3>Not bills</h3><p class="mute small">You said these aren\'t bills, so they\'re left out of bills, subscriptions and safe to spend.</p><div class="list">' + A.hiddenBills.map(function (r) {
+    return '<div class="tx"><span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b><br><span class="mute small">' + esc(r.category) + ' · ' + fmt(r.latest_amount, true) + ' per ' + CAD[r.cadence] + '</span></span><button class="btn sm ghost" data-act="notbill" data-merchant="' + esc(r.merchant) + '">Show again</button></div>';
+  }).join('') + '</div></div>';
   h += '<div class="card flat"><h3>How to cancel</h3><ul class="reasons" style="margin-top:8px">' + T.cancelHowTo.map(function (t) { return '<li>' + icon('check') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>';
   return h;
 }
@@ -2144,6 +2309,7 @@ ACT['details'] = function (el) {
   if (tx.length > 1) h += lineChart(tx.slice().reverse().map(function (t) { return { label: monthName(t.date.slice(0, 7), true), value: -t.amount }; }), { height: 120, color: catColor(s.category), label: 'Price over time' });
   s.flags.forEach(function (f) { if (T.flags[f]) h += '<div class="card flat"><h3>' + esc(T.flags[f].title) + '</h3>' + explain(T.flags[f]) + '</div>'; });
   if (!s.flags.length) h += '<p>Nothing about this charge stands out. It has a steady price and schedule.</p>';
+  h += '<div class="btns"><button class="btn sm" data-merchant-open="' + esc(s.merchant) + '">Change category or mark as not a bill</button></div>';
   h += '<h4>How to cancel</h4><ul>' + T.cancelHowTo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
   h += '<h4>Charges (' + tx.length + ')</h4><div class="list">' + tx.slice(0, 24).map(function (t) { return '<div class="tx"><span class="wrap">' + dateLabel(t.date) + '<br><span class="mono">' + esc(t.description) + ' · ' + esc(t.account) + '</span></span><span class="num">' + fmt(-t.amount, true) + '</span></div>'; }).join('') + '</div>';
   h += '<p class="mono l3">first ' + s.first_charge + ' · last ' + s.last_charge + ' · next ' + (s.next_expected || '–') + ' · variation ±' + s.amount_variation_pct + '% · price change ' + s.price_change_pct + '%</p>';
@@ -2166,7 +2332,7 @@ function viewCompare() {
   h += '<div class="card"><div class="legend" style="margin-bottom:6px"><span><i style="background:var(--faint)"></i>' + monthName(c.month_a, true) + '</span><span><i style="background:var(--ember-2)"></i>' + monthName(c.month_b, true) + '</span></div>';
   if (!rows.length) h += '<p class="mute">Every recurring bill was the same in both months.</p>';
   h += rows.map(function (r) {
-    return '<div class="cmp">' + catIcon(r.category, 32) + '<span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b> <span class="pill ' + st[r.status][0] + '">' + st[r.status][1] + '</span><br><span class="mute small">' + esc(r.category) +
+    return '<div class="cmp" data-merchant-open="' + esc(r.merchant) + '" role="button" tabindex="0">' + catIcon(r.category, 32) + '<span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b> <span class="pill ' + st[r.status][0] + '">' + st[r.status][1] + '</span><br><span class="mute small">' + esc(r.category) +
       (lvl > 1 && r.typical_month ? ' · usually ' + fmt(r.typical_month, true) : '') + '</span></span>' +
       '<span class="num ' + (r.change > 0.5 ? 'delta-up' : r.change < -0.5 ? 'delta-down' : 'mute') + '">' + (r.change > 0 ? '+' : '') + fmt(r.change, true) + '</span>' +
       '<div class="cmp-bars"><span style="width:' + (r.a / max * 100).toFixed(1) + '%;background:var(--faint)"></span><span style="width:' + (r.b / max * 100).toFixed(1) + '%;background:var(--ember-2)"></span></div></div>';
@@ -2389,6 +2555,9 @@ function viewMore() {
   h += '<div class="field"><span>Theme</span><div class="seg" role="group" aria-label="Theme">' + [['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return '<button data-theme-set="' + t[0] + '" aria-pressed="' + (S.settings.theme === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
   if (NATIVE && NATIVE.scheduleAlerts) h += '<div class="field"><span>Remind me the day before a subscription charges</span><div class="seg" role="group" aria-label="Charge reminders"><button data-alerts="1" aria-pressed="' + !!S.settings.alerts + '">On</button><button data-alerts="0" aria-pressed="' + !S.settings.alerts + '">Off</button></div></div>';
   h += '<label class="field" for="known">Subscriptions you know about (comma separated)<input id="known" value="' + esc((S.cfg.known_subscriptions || []).join(', ')) + '" placeholder="netflix, spotify"></label>';
+  h += '<div class="field"><span>Your categories</span><div class="chips wrapchips">' + (S.customCats || []).map(function (c) {
+    return '<span class="chip own">' + catIcon(c.name, 22) + esc(c.name) + '<button class="x" data-act="delcat" data-name="' + esc(c.name) + '" aria-label="Remove ' + esc(c.name) + '">' + icon('x', 14) + '</button></span>';
+  }).join('') + '<button class="chip" data-act="newcat-free">' + icon('plus', 14) + ' New category</button></div></div>';
   h += '<label class="field l2" for="threshold">Flag first-time merchants above ($)<input id="threshold" inputmode="decimal" value="' + esc(S.cfg.large_purchase_threshold) + '"></label>';
   h += '</div>';
 
@@ -2484,6 +2653,8 @@ function importTexts(items) {
   toast('Added ' + m.added + ' transactions' + (m.skipped ? ', skipped ' + m.skipped + ' already imported' : '') + '.');
   if (msgs.length) openSheet('Imported with notes', '<p>' + msgs.map(esc).join('<br>') + '</p>');
 }
+
+ACT['newcat-free'] = function () { catCtx = null; ACT.newcat(); };
 
 /* ---- 70-review.js ---- */
 /* Month in Review: a short full-screen story of the month. Tap right for next, left for back. */
@@ -2598,7 +2769,7 @@ function go(target, sub) {
 // ------------------------------------------------------------------ events
 document.addEventListener('click', function (e) {
   if (e.target === $('#scrim')) return closeSheet();
-  var el = e.target.closest('[data-act],[data-tab],[data-go],[data-sub],[data-filter],[data-level],[data-theme-set],[data-alerts],[data-tx],[data-asset],[data-calday],[data-cal],[data-month-pick],[data-cat-pick],[data-setcat],[data-seg]');
+  var el = e.target.closest('[data-act],[data-tab],[data-go],[data-sub],[data-filter],[data-level],[data-theme-set],[data-alerts],[data-tx],[data-asset],[data-calday],[data-cal],[data-month-pick],[data-cat-pick],[data-pickcat],[data-merchant-open],[data-sort],[data-seg]');
   if (!el || el.disabled) return;
   var d = el.dataset;
   if (d.act) { if (ACT[d.act]) ACT[d.act](el, e); return; }
@@ -2615,13 +2786,15 @@ document.addEventListener('click', function (e) {
   if (d.cal) { calMonth = IN.addMonths(calMonth || defaultCalMonth(), +d.cal); haptic('light'); return render(); }
   if (d.monthPick) { spendMonth = d.monthPick; donutActive = null; return render(); }
   if (d.catPick || d.seg) { var c = d.catPick || d.seg; donutActive = donutActive === c ? null : c; haptic('light'); return render(); }
-  if (d.setcat) return ACT.setcat(el);
+  if (d.pickcat) return ACT.pickcat(el);
+  if (d.merchantOpen) return merchantSheet(d.merchantOpen);
+  if (d.sort) { var q = d.sort.split(':'); S.settings.sort[q[0]] = q[1]; haptic('light'); save(); return render(); }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { if (!$('#story').hidden) return ACT['story-close'](); if (!$('#scrim').hidden) closeSheet(); }
   if (!$('#story').hidden && (e.key === 'ArrowRight' || e.key === ' ')) { e.preventDefault(); ACT['story-next'](); }
   if (!$('#story').hidden && e.key === 'ArrowLeft') ACT['story-prev']();
-  if (e.key === 'Enter' && e.target.matches && e.target.matches('circle[data-seg]')) e.target.click();
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('circle[data-seg], [role="button"][data-merchant-open]')) e.target.click();
 });
 document.addEventListener('input', function (e) {
   var t = e.target;

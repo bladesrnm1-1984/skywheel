@@ -69,7 +69,7 @@ function go(target, sub) {
 // ------------------------------------------------------------------ events
 document.addEventListener('click', function (e) {
   if (e.target === $('#scrim')) return closeSheet();
-  var el = e.target.closest('[data-act],[data-tab],[data-go],[data-sub],[data-filter],[data-level],[data-theme-set],[data-alerts],[data-tx],[data-asset],[data-calday],[data-cal],[data-month-pick],[data-cat-pick],[data-setcat],[data-seg]');
+  var el = e.target.closest('[data-act],[data-tab],[data-go],[data-sub],[data-filter],[data-level],[data-theme-set],[data-alerts],[data-tx],[data-asset],[data-calday],[data-cal],[data-month-pick],[data-cat-pick],[data-pickcat],[data-merchant-open],[data-sort],[data-seg]');
   if (!el || el.disabled) return;
   var d = el.dataset;
   if (d.act) { if (ACT[d.act]) ACT[d.act](el, e); return; }
@@ -86,13 +86,15 @@ document.addEventListener('click', function (e) {
   if (d.cal) { calMonth = IN.addMonths(calMonth || defaultCalMonth(), +d.cal); haptic('light'); return render(); }
   if (d.monthPick) { spendMonth = d.monthPick; donutActive = null; return render(); }
   if (d.catPick || d.seg) { var c = d.catPick || d.seg; donutActive = donutActive === c ? null : c; haptic('light'); return render(); }
-  if (d.setcat) return ACT.setcat(el);
+  if (d.pickcat) return ACT.pickcat(el);
+  if (d.merchantOpen) return merchantSheet(d.merchantOpen);
+  if (d.sort) { var q = d.sort.split(':'); S.settings.sort[q[0]] = q[1]; haptic('light'); save(); return render(); }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { if (!$('#story').hidden) return ACT['story-close'](); if (!$('#scrim').hidden) closeSheet(); }
   if (!$('#story').hidden && (e.key === 'ArrowRight' || e.key === ' ')) { e.preventDefault(); ACT['story-next'](); }
   if (!$('#story').hidden && e.key === 'ArrowLeft') ACT['story-prev']();
-  if (e.key === 'Enter' && e.target.matches && e.target.matches('circle[data-seg]')) e.target.click();
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('circle[data-seg], [role="button"][data-merchant-open]')) e.target.click();
 });
 document.addEventListener('input', function (e) {
   var t = e.target;

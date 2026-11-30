@@ -35,17 +35,21 @@ function viewCalendar() {
   // list of the month's bills
   var all = [];
   Object.keys(cal.days).forEach(function (k) { cal.days[k].forEach(function (x) { all.push(Object.assign({ day: +k }, x)); }); });
-  all.sort(function (a, b) { return a.day - b.day; });
-  if (all.length) h += '<div class="card"><h3>' + plural(all.length, 'bill') + ' this month</h3><div class="list">' + all.map(function (x) {
-    return '<div class="tx">' + '<span class="row wrap">' + avatar(x.merchant, x.category) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><br><span class="mute small">' + monthName(m, true) + ' ' + x.day + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span></span><span class="amount num ' + (x.paid ? 'mute' : '') + '">' + fmt(x.amount, true) + '</span></div>';
-  }).join('') + '</div></div>';
+  var bs = S.settings.sort.bills || 'date';
+  all = sortBills(all, bs, 'day');
+  var lastCat = null;
+  if (all.length) h += '<div class="card stack"><div class="row between wrapit"><h3>' + plural(all.length, 'bill') + ' this month</h3></div>' + sortChips('bills', [['date', 'Date'], ['amount', 'Amount'], ['name', 'Name'], ['category', 'Category']], bs) + '<div class="list">' + all.map(function (x) {
+    var head = bs === 'category' && x.category !== lastCat ? '<div class="group-head">' + catIcon(x.category, 22) + esc(x.category) + '</div>' : '';
+    lastCat = x.category;
+    return head + '<button class="tx-row" data-merchant-open="' + esc(x.merchant) + '">' + catIcon(x.category, 34) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><span class="mute small">' + monthName(m, true) + ' ' + x.day + ' · ' + (x.paid ? 'paid' : 'expected') + ' · ' + esc(x.category) + '</span></span><span class="amount num ' + (x.paid ? 'mute' : '') + '">' + fmt(x.amount, true) + '</span></button>';
+  }).join('') + '</div><p class="mute small">Tap a bill to change its category or mark it as not a bill.</p></div>';
   else h += '<div class="card empty">' + icon('bills') + '<p>No recurring bills found for this month.</p></div>';
   return h;
 }
 ACT['calday'] = function (el) {
   var iso = el.dataset.calday, A = analyse(), cal = IN.calendar(A.t, A.recurring, iso.slice(0, 7)), items = cal.days[+iso.slice(8)] || [];
   openSheet(weekday(iso) + ', ' + dateLabel(iso), '<div class="list">' + items.map(function (x) {
-    return '<div class="tx"><span class="row wrap">' + avatar(x.merchant, x.category) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><br><span class="mute small">' + esc(x.category) + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span></span><span class="amount num">' + fmt(x.amount, true) + '</span></div>';
+    return '<button class="tx-row" data-merchant-open="' + esc(x.merchant) + '">' + catIcon(x.category, 34) + '<span class="wrap"><b>' + esc(titleCase(x.merchant)) + '</b><span class="mute small">' + esc(x.category) + ' · ' + (x.paid ? 'paid' : 'expected') + '</span></span><span class="amount num">' + fmt(x.amount, true) + '</span></button>';
   }).join('') + '</div>');
 };
 
@@ -55,7 +59,7 @@ function subCard(s) {
   var amounts = analyse().t.filter(function (t) { return t.merchant === s.merchant && t.amount < 0; }).map(function (t) { return -t.amount; });
   var reasons = lvl === 1 ? s.flags.map(function (f) { return T.flags[f] ? T.flags[f].title + '.' : ''; }).filter(Boolean) : s.reasons;
   var h = '<article class="card subcard" data-merchant="' + esc(s.merchant) + '"><div class="sub-top">' + catIcon(s.category, 44) +
-    '<div class="wrap"><h3>' + esc(titleCase(s.merchant)) + '</h3><div class="mono l2">' + esc(s.example_description) + '</div><div class="mute small">' + esc(s.category) + '</div></div>' +
+    '<div class="wrap"><h3>' + esc(titleCase(s.merchant)) + '</h3><div class="mono l2">' + esc(s.example_description) + '</div><button class="cat-chip" data-merchant-open="' + esc(s.merchant) + '" aria-label="Change category, now ' + esc(s.category) + '">' + esc(s.category) + ' ' + icon('down', 12) + '</button></div>' +
     '<div class="right"><div class="amount num">' + fmt(s.latest_amount, true) + '</div><div class="mute small">per ' + CAD[s.cadence] + '</div></div></div>';
   h += '<div class="row between wrapit"><span class="pill ' + v[0] + '">' + v[1] + '</span>' +
     '<span class="mute small num l2">' + (s.active ? fmt(s.annualized_cost) + ' a year' : 'last charged ' + dateLabel(s.last_charge)) + '</span>' +
@@ -86,13 +90,18 @@ function viewSubs() {
   h += '<div class="chips" role="group" aria-label="Filter subscriptions">' + Object.keys(labels).map(function (k) {
     return '<button class="chip" data-filter="' + k + '" aria-pressed="' + (subFilter === k) + '">' + labels[k] + ' · ' + groups[k].length + '</button>';
   }).join('') + '</div>';
-  var list = groups[subFilter];
+  var ss = S.settings.sort.subs || 'review';
+  var list = ss === 'review' ? groups[subFilter] : sortBills(groups[subFilter], ss === 'next' ? 'date' : ss, 'next_expected');
+  h += sortChips('subs', [['review', 'Review first'], ['amount', 'Amount'], ['name', 'Name'], ['next', 'Next charge']], ss);
   if (!list.length) h += '<div class="card empty">' + icon('leaf') + '<p>' + (subFilter === 'review' ? 'Nothing left to review. Nice work.' : 'Nothing here yet.') + '</p></div>';
   h += list.map(subCard).join('');
   if (A.subs.possible_annual_plans.length && (subFilter === 'review' || subFilter === 'active')) {
     h += '<div class="card"><h3>Possible yearly plans</h3><p class="mute small">Charged once at a subscription-type merchant. These may renew a year later.</p><div class="list">' +
       A.subs.possible_annual_plans.map(function (p) { return '<div class="tx"><span class="wrap"><b>' + esc(titleCase(p.merchant)) + '</b><br><span class="mute small">Paid ' + dateLabel(p.date) + ' · may renew around ' + dateLabel(p.renews_around) + '</span></span><span class="amount num">' + fmt(-p.amount, true) + '</span></div>'; }).join('') + '</div></div>';
   }
+  if (A.hiddenBills && A.hiddenBills.length) h += '<div class="card"><h3>Not bills</h3><p class="mute small">You said these aren\'t bills, so they\'re left out of bills, subscriptions and safe to spend.</p><div class="list">' + A.hiddenBills.map(function (r) {
+    return '<div class="tx"><span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b><br><span class="mute small">' + esc(r.category) + ' · ' + fmt(r.latest_amount, true) + ' per ' + CAD[r.cadence] + '</span></span><button class="btn sm ghost" data-act="notbill" data-merchant="' + esc(r.merchant) + '">Show again</button></div>';
+  }).join('') + '</div></div>';
   h += '<div class="card flat"><h3>How to cancel</h3><ul class="reasons" style="margin-top:8px">' + T.cancelHowTo.map(function (t) { return '<li>' + icon('check') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul></div>';
   return h;
 }
@@ -110,6 +119,7 @@ ACT['details'] = function (el) {
   if (tx.length > 1) h += lineChart(tx.slice().reverse().map(function (t) { return { label: monthName(t.date.slice(0, 7), true), value: -t.amount }; }), { height: 120, color: catColor(s.category), label: 'Price over time' });
   s.flags.forEach(function (f) { if (T.flags[f]) h += '<div class="card flat"><h3>' + esc(T.flags[f].title) + '</h3>' + explain(T.flags[f]) + '</div>'; });
   if (!s.flags.length) h += '<p>Nothing about this charge stands out. It has a steady price and schedule.</p>';
+  h += '<div class="btns"><button class="btn sm" data-merchant-open="' + esc(s.merchant) + '">Change category or mark as not a bill</button></div>';
   h += '<h4>How to cancel</h4><ul>' + T.cancelHowTo.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
   h += '<h4>Charges (' + tx.length + ')</h4><div class="list">' + tx.slice(0, 24).map(function (t) { return '<div class="tx"><span class="wrap">' + dateLabel(t.date) + '<br><span class="mono">' + esc(t.description) + ' · ' + esc(t.account) + '</span></span><span class="num">' + fmt(-t.amount, true) + '</span></div>'; }).join('') + '</div>';
   h += '<p class="mono l3">first ' + s.first_charge + ' · last ' + s.last_charge + ' · next ' + (s.next_expected || '–') + ' · variation ±' + s.amount_variation_pct + '% · price change ' + s.price_change_pct + '%</p>';
@@ -132,7 +142,7 @@ function viewCompare() {
   h += '<div class="card"><div class="legend" style="margin-bottom:6px"><span><i style="background:var(--faint)"></i>' + monthName(c.month_a, true) + '</span><span><i style="background:var(--ember-2)"></i>' + monthName(c.month_b, true) + '</span></div>';
   if (!rows.length) h += '<p class="mute">Every recurring bill was the same in both months.</p>';
   h += rows.map(function (r) {
-    return '<div class="cmp">' + catIcon(r.category, 32) + '<span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b> <span class="pill ' + st[r.status][0] + '">' + st[r.status][1] + '</span><br><span class="mute small">' + esc(r.category) +
+    return '<div class="cmp" data-merchant-open="' + esc(r.merchant) + '" role="button" tabindex="0">' + catIcon(r.category, 32) + '<span class="wrap"><b>' + esc(titleCase(r.merchant)) + '</b> <span class="pill ' + st[r.status][0] + '">' + st[r.status][1] + '</span><br><span class="mute small">' + esc(r.category) +
       (lvl > 1 && r.typical_month ? ' · usually ' + fmt(r.typical_month, true) : '') + '</span></span>' +
       '<span class="num ' + (r.change > 0.5 ? 'delta-up' : r.change < -0.5 ? 'delta-down' : 'mute') + '">' + (r.change > 0 ? '+' : '') + fmt(r.change, true) + '</span>' +
       '<div class="cmp-bars"><span style="width:' + (r.a / max * 100).toFixed(1) + '%;background:var(--faint)"></span><span style="width:' + (r.b / max * 100).toFixed(1) + '%;background:var(--ember-2)"></span></div></div>';

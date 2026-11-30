@@ -12,7 +12,9 @@
     ['quarterly', 91, 10, 4], ['semiannual', 182, 15, 2], ['annual', 365, 20, 1]
   ];
   var OVERLAP_CATS = new Set(['Streaming & Media', 'Fitness', 'Gaming', 'News & Reading']);
-  var NON_SUB_CATS = new Set(['Debt Payments', 'Utilities', 'Insurance', 'Housing', 'Income', 'Transfers',
+  // Money moved between your own accounts or into savings/investments: not income, spending or a bill.
+  var MOVED = new Set(['Transfers', 'Savings & Investing']);
+  var NON_SUB_CATS = new Set(['Debt Payments', 'Utilities', 'Insurance', 'Housing', 'Income', 'Transfers', 'Savings & Investing',
     'Groceries', 'Transport']);
 
   // ------------------------------------------------------------------ helpers
@@ -85,7 +87,7 @@
     txns.forEach(function (t) {
       var k = monthOf(t.date);
       if (!byMonth.has(k)) byMonth.set(k, { income: 0, spending: 0 });
-      if (t.category === 'Transfers') return;
+      if (MOVED.has(t.category)) return;
       var m = byMonth.get(k);
       if (t.amount > 0) m.income += t.amount;
       else { m.spending += spend(t); byCat.set(t.category, (byCat.get(t.category) || 0) + spend(t)); }
@@ -125,7 +127,7 @@
     if (minOcc == null) minOcc = 3;
     if (!txns.length) return [];
     var end = dayNum(txns[txns.length - 1].date);
-    var groups = groupBy(txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; }),
+    var groups = groupBy(txns.filter(function (t) { return out(t) && !MOVED.has(t.category); }),
       function (t) { return t.merchant; });
     var results = [];
     groups.forEach(function (items, merchant) {
@@ -399,7 +401,7 @@
       new_merchants_large_charges: [], fees_and_interest: [] };
     if (!txns.length) return empty;
     var end = dayNum(txns[txns.length - 1].date), recentStart = end - recentDays;
-    var outs = txns.filter(function (t) { return out(t) && t.category !== 'Transfers'; });
+    var outs = txns.filter(function (t) { return out(t) && !MOVED.has(t.category); });
     var byM = groupBy(outs, function (t) { return t.merchant; });
     var byC = new Map();
     outs.forEach(function (t) { if (!byC.has(t.category)) byC.set(t.category, []); byC.get(t.category).push(spend(t)); });
@@ -462,6 +464,6 @@
     normalizeMerchant: normalizeMerchant, categorize: categorize, completeMonths: completeMonths,
     overview: overview, findRecurring: findRecurring, findSubscriptions: findSubscriptions,
     trackDebts: trackDebts, compareRecurring: compareRecurring, findUnusual: findUnusual, payoff: payoff,
-    dayNum: dayNum, isoOf: isoOf, r2: r2
+    dayNum: dayNum, isoOf: isoOf, r2: r2, MOVED: MOVED
   };
 })(typeof window !== 'undefined' ? window : globalThis);

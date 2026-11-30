@@ -87,16 +87,20 @@ function viewTransactions() {
   var list = A.t.filter(function (t) {
     return (!q || t.description.toLowerCase().indexOf(q) >= 0 || t.merchant.toLowerCase().indexOf(q) >= 0) && (!txCat || t.category === txCat);
   }).slice().reverse();
+  var ts = S.settings.sort.tx || 'new';
+  if (ts === 'old') list.reverse();
+  else if (ts === 'big') list.sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
   var cats = Array.from(new Set(A.t.map(function (t) { return t.category; }))).sort();
   var out = list.filter(function (t) { return t.amount < 0; }).reduce(function (a, t) { return a - t.amount; }, 0);
   var h = '<div class="card stack"><label class="search" for="txSearch">' + icon('search', 18) + '<input id="txSearch" type="search" placeholder="Search merchants" value="' + esc(txQuery) + '" autocomplete="off"></label>' +
     '<label class="field" for="txCat"><span class="sr">Category</span><select id="txCat"><option value="">All categories</option>' + cats.map(function (c) { return '<option' + (c === txCat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+    sortChips('tx', [['new', 'Newest'], ['old', 'Oldest'], ['big', 'Largest']], ts) +
     '<p class="mute small">' + plural(list.length, 'transaction') + (out ? ' · ' + fmt(out, true) + ' spent' : '') + '. Tap one to change its category.</p></div>';
   var shown = list.slice(0, txLimit), lastDay = null, body = '';
   shown.forEach(function (t) {
-    if (t.date !== lastDay) { body += (lastDay ? '</div>' : '') + '<div class="day-head">' + esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date)) + '</div><div class="card tx-group">'; lastDay = t.date; }
+    if (ts !== 'big' && t.date !== lastDay || ts === 'big' && lastDay === null) { body += (lastDay ? '</div>' : '') + '<div class="day-head">' + (ts === 'big' ? 'Largest first' : esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date))) + '</div><div class="card tx-group">'; lastDay = t.date; }
     var custom = S.overrides[txKey(t)] || S.rules[t.merchant];
-    body += '<button class="tx-row" data-tx="' + esc(txKey(t)) + '">' + catIcon(t.category, 34) + '<span class="wrap"><b>' + esc(titleCase(t.merchant)) + '</b><span class="mute small">' + esc(t.category) + (custom ? ' · edited' : '') + (S.settings.level > 1 ? ' · ' + esc(t.account) : '') + '</span></span><span class="amount num ' + (t.amount > 0 ? 'pos' : '') + '">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</span></button>';
+    body += '<button class="tx-row" data-tx="' + esc(txKey(t)) + '">' + catIcon(t.category, 34) + '<span class="wrap"><b>' + esc(titleCase(t.merchant)) + '</b><span class="mute small">' + (ts === 'big' ? esc(dateLabel(t.date, true)) + ' · ' : '') + esc(t.category) + (custom ? ' · edited' : '') + (S.settings.level > 1 ? ' · ' + esc(t.account) : '') + '</span></span><span class="amount num ' + (t.amount > 0 ? 'pos' : '') + '">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</span></button>';
   });
   if (lastDay) body += '</div>';
   if (!shown.length) body = '<div class="card empty">' + icon('search') + '<p>No transactions match.</p></div>';
@@ -115,20 +119,13 @@ function txSheet(key) {
   if (!t) return;
   var same = S.txns.filter(function (x) { return x.merchant === t.merchant; }).length;
   var h = '<div class="tx-detail">' + catIcon(t.category, 48) + '<div class="wrap"><div class="amount num" style="font-size:1.6rem">' + (t.amount > 0 ? '+' : '') + fmt(Math.abs(t.amount), true) + '</div><div class="mute">' + esc(weekday(t.date)) + ', ' + esc(dateLabel(t.date)) + ' · ' + esc(t.account) + '</div><div class="mono">' + esc(t.description) + '</div></div></div>' +
-    '<h4>Category</h4><div class="cat-grid">' + ALL_CATS.map(function (c) {
-      return '<button class="cat-pick' + (c === t.category ? ' on' : '') + '" data-setcat="' + esc(c) + '">' + catIcon(c, 30) + '<span>' + esc(c) + '</span></button>';
-    }).join('') + '</div>' +
+    '<h4>Category</h4>' + catGrid(t.category) +
     (same > 1 ? '<label class="check" for="ruleAll"><input type="checkbox" id="ruleAll" checked> Always use this for ' + esc(titleCase(t.merchant)) + ' (' + same + ' transactions)</label>' : '') +
     (S.overrides[key] || S.rules[t.merchant] ? '<button class="btn ghost" data-act="tx-reset" data-key="' + esc(key) + '">Undo my category change</button>' : '');
   openSheet(titleCase(t.merchant), h);
   $('#sheet').dataset.txkey = key; $('#sheet').dataset.txmerchant = t.merchant;
+  catCtx = { txKey: key, merchant: t.merchant };
 }
-ACT['setcat'] = function (el) {
-  var sh = $('#sheet'), key = sh.dataset.txkey, m = sh.dataset.txmerchant, cat = el.dataset.setcat, all = $('#ruleAll') && $('#ruleAll').checked;
-  if (all) { S.rules[m] = cat; Object.keys(S.overrides).forEach(function (k) { if (S.txns.some(function (t) { return t.merchant === m && txKey(t) === k; })) delete S.overrides[k]; }); }
-  else S.overrides[key] = cat;
-  closeSheet(); haptic('light'); toast(all ? titleCase(m) + ' is now always ' + cat : 'Changed to ' + cat); changed();
-};
 ACT['tx-reset'] = function (el) {
   var key = el.dataset.key, m = $('#sheet').dataset.txmerchant;
   delete S.overrides[key]; delete S.rules[m]; closeSheet(); toast('Back to the original category'); changed();

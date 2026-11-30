@@ -94,7 +94,8 @@ function donut(items, center, sub, active) {
 
 /* Cash flow: one income bar on the left, a band to each spending category (and "Saved") on the right. */
 function sankey(cf) {
-  var W = 340, rows = cf.categories.slice(), saved = cf.net > 0 ? cf.net : 0, short = cf.net < 0 ? -cf.net : 0;
+  var W = 340, rows = cf.categories.slice(), inv = cf.invested || 0, left = cf.net - inv, saved = left > 0 ? left : 0, short = left < 0 ? -left : 0;
+  if (inv) rows.push({ name: 'Invested', value: inv, color: catColor('Savings & Investing') });
   if (saved) rows.push({ name: 'Saved', value: saved, color: 'var(--mint)' });
   var total = Math.max(cf.income + short, 1), gap = 6, nodeH = 230, MINH = 24, H = nodeH + gap * (rows.length - 1) + 30;
   var scale = nodeH / total, x0 = 0, x1 = 16, x2 = 176, x3 = 190;

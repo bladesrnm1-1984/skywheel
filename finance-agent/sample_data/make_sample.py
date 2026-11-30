@@ -54,6 +54,7 @@ monthly(22, "PEACOCK TV", 7.99, "Visa", start=date(2026, 9, 1))
 monthly(18, "APPLE.COM/BILL CALM APP", 6.99, "Visa")
 monthly(2, "PLANET FITNESS #1123", 24.99)
 monthly(25, "GOOGLE ONE STORAGE", 2.99, "Visa")
+monthly(6, "COINBASE.COM ACH TRANSFER", 100.00)  # moving money to investments: not spending, not a bill
 monthly(9, "ADOBE CREATIVE CLOUD", 59.99, "Visa", end=date(2026, 7, 31))  # cancelled
 add(date(2025, 11, 20), "AMAZON PRIME MEMBERSHIP", -139.00, "Visa")  # outside window: skipped by add
 add(date(2026, 5, 2), "AMAZON PRIME MEMBERSHIP", -139.00, "Visa")

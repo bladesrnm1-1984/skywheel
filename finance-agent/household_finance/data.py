@@ -61,14 +61,22 @@ CATEGORY_KEYWORDS: dict[str, list[str]] = {
                   "sprouts", "food lion", "costco", "sams club"],
     "Dining": ["restaurant", "cafe", "coffee", "starbucks", "dunkin", "mcdonald", "chipotle", "pizza", "doordash",
                "uber eats", "grubhub", "taco", "burger", "sushi", "bar & grill"],
-    "Transport": ["shell", "chevron", "exxon", "bp ", "uber", "lyft", "parking", "toll", "transit", "gas station", "auto repair",
+    "Gas & Fuel": ["shell oil", "shell service", "chevron", "exxon", "exxonmobil", "mobil gas", "mobil oil", "bp ", "sunoco", "marathon petro", "valero",
+                   "circle k", "speedway", "wawa", "quiktrip", "qt ", "sheetz", "76 ", "arco", "citgo", "gas station", "fuel"],
+    "Transport": ["shell", "uber", "lyft", "parking", "toll", "transit", "auto repair",
                   "jiffy lube", "tire", "car wash", "dmv"],
     "Shopping": ["amazon", "target", "walmart", "best buy", "etsy", "ebay", "home depot", "lowes", "ikea"],
     "Fees & Interest": ["overdraft", "late fee", "interest charge", "finance charge", "annual fee", "service fee",
-                        "foreign transaction", "atm fee", "nsf"],
+                        "foreign transaction", "atm fee", " nsf "],
     "Income": ["payroll", "direct dep", "salary", "paycheck", "deposit from"],
+    "Savings & Investing": ["coinbase", "robinhood", "vanguard", "fidelity invest", "schwab brokerage", "acorns",
+                            "betterment", "wealthfront", "stash invest", "webull", "etrade", "e*trade", "kraken",
+                            "gemini", "crypto.com", "m1 finance", "treasurydirect", "public.com", "to savings"],
     "Transfers": ["transfer", "zelle", "venmo", "cash app"],
 }
+
+# Money moved between your own accounts or into savings/investments: not income, spending or a bill.
+MOVED_CATEGORIES = {"Transfers", "Savings & Investing"}
 
 SUBSCRIPTION_CATEGORIES = {"Streaming & Media", "Software & Cloud", "Fitness", "Gaming", "News & Reading",
                            "Memberships"}

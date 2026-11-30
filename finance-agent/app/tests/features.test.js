@@ -324,3 +324,31 @@ test('native bridge: reminders opt-in, widget data, backup file, haptics, back b
     assert.equal(await page.evaluate(() => HearthApp.back()), false);
   } finally { await b.close(); }
 });
+
+test('large text on a small Android screen: nothing on any tab overlaps', async () => {
+  const b = await require('playwright').chromium.launch();
+  try {
+    const page = await (await b.newContext({ viewport: { width: 360, height: 780 } })).newPage();
+    const bad = [];
+    for (const t of ['home', 'spending', 'bills', 'goals', 'more']) {
+      await page.goto(FILE + '#' + t); await page.reload(); await page.waitForTimeout(150); // fresh page: scaling must not compound
+      // scale every element's text 130% like Android's font-size setting
+      await page.evaluate(() => { const els = [...document.querySelectorAll('body, body *')]; const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { if (fs[i]) e.style.fontSize = fs[i] * 1.3 + 'px'; }); });
+      const hits = await page.evaluate(() => {
+        const els = [...document.querySelectorAll('main *')].filter(e => !e.closest('[hidden]') && !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+        // one box per line of text, so a phrase that wraps isn't mistaken for a big rectangle
+        const bx = els.flatMap(e => [...e.getClientRects()].map(r => ({ e, r }))).filter(x => x.r.width && x.r.height), out = [];
+        for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
+          const a = bx[i], c = bx[j]; if (a.e.contains(c.e) || c.e.contains(a.e)) continue;
+          const ix = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left), iy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
+          if (ix > 2 && iy > 2) out.push(a.e.textContent.trim().slice(0, 20) + ' x ' + c.e.textContent.trim().slice(0, 20));
+        }
+        return out;
+      });
+      hits.forEach(h => bad.push(t + ': ' + h));
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (wide > 361) bad.push(t + ': page is ' + wide + 'px wide');
+    }
+    assert.deepEqual(bad, []);
+  } finally { await b.close(); }
+});

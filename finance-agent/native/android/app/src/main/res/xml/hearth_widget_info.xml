@@ -8,7 +8,7 @@
     android:minResizeHeight="80dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:initialLayout="@layout/widget_hearth"
+    android:initialLayout="@layout/widget_small"
     android:previewLayout="@layout/widget_hearth"
     android:description="@string/widget_desc"
     android:widgetCategory="home_screen" />

@@ -1,22 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Full widget (about 4x2 cells and up): adds the next three charges. Each line has its own fixed slot, so
+     nothing can be pushed into the next line; anything too long is cut off with "...". -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="16dp">
-    <TextView android:id="@+id/w_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Left to spend" android:textColor="#E6FFFFFF" android:textSize="12sp" android:textStyle="bold"
-        android:textAllCaps="true" android:letterSpacing="0.08" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/w_amount" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="$0" android:textColor="#FFFFFFFF" android:textSize="34sp" android:textStyle="bold" android:maxLines="1" />
-    <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="" android:textColor="#E6FFFFFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/w_next1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/w_next2" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/w_next3" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+    <TextView android:id="@+id/w_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Left to spend" android:textColor="#E6FFFFFF" android:textSize="11sp" android:textStyle="bold"
+        android:textAllCaps="true" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    <TextView android:id="@+id/w_amount" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="$0" android:textColor="#FFFFFFFF" android:textSize="28sp" android:textStyle="bold"
+        android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp" />
+    <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="" android:textColor="#E6FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
+        android:includeFontPadding="false" android:layout_marginTop="2dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="8dp" android:orientation="vertical" android:gravity="bottom">
+        <TextView android:id="@+id/w_next1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <TextView android:id="@+id/w_next2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <TextView android:id="@+id/w_next3" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    </LinearLayout>
 </LinearLayout>

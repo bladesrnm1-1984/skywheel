@@ -88,7 +88,7 @@ main { max-width: 760px; margin: 0 auto; padding-block: 6px 120px; padding-left:
 /* sub-tabs */
 .subnav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 52px); z-index: 15; display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 14px; overflow-x: auto; scrollbar-width: none; }
 .subnav::-webkit-scrollbar { display: none; }
-.subnav button { flex: 1 1 0; min-width: 0; border: 0; background: transparent; border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: .84rem; color: var(--mute); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.subnav button { flex: 1 0 auto; border: 0; background: transparent; border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: .84rem; color: var(--mute); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .subnav button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .dot-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ember-2); color: #fff; font-size: .68rem; display: inline-grid; place-items: center; }
 
@@ -148,8 +148,8 @@ main { max-width: 760px; margin: 0 auto; padding-block: 6px 120px; padding-left:
 .g-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .9rem; }
 .strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
-.up-card { flex: 0 0 128px; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 4px; box-shadow: var(--shadow); }
-.up-card b { font-size: .86rem; line-height: 1.2; }
+.up-card { flex: 0 0 max(128px, 8.6em); scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 4px; box-shadow: var(--shadow); }
+.up-card b { font-size: .86rem; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
 .when { font-size: .74rem; font-weight: 700; color: var(--mute); }
 .when.soon { color: var(--ember-ink); }
 

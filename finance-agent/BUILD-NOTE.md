@@ -96,6 +96,10 @@ netHistory{YYYY-MM: value}, reviewSeen`. `migrate()` in 00-core fills anything m
 `HearthWidget` (4x2, resizable) shows safe to spend, the daily amount and the next three charges from the JSON the page
 sends with `setWidget`. Long-press the home screen → Widgets → Hearth.
 
+## Decisions
+- No bank linking (SimpleFIN, Plaid, Teller): declined by N8 on 2026-12-01. Hearth stays CSV-import only and makes
+  no network requests. Don't propose it again unless he asks.
+
 ## Not done yet (next candidates)
 - iOS home-screen widget (Swift widget target via expo-target), reading the same `setWidget` data.
 - PIN lock with on-device encryption of saved data (like Skywheel).

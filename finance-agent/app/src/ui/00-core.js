@@ -278,8 +278,8 @@ function sampleBanner() {
     '<button class="btn primary sm" data-act="import">Import mine</button></div>';
 }
 function emptyData() {
-  return '<div class="card empty">' + icon('upload') + '<h2>Add your statements</h2><p>Download CSV files from your bank and card websites and import them here. Everything stays on this device.</p>' +
-    '<div class="btns"><button class="btn primary" data-act="import">Import CSV files</button><button class="btn" data-act="sample">Try sample data</button></div></div>';
+  return '<div class="card empty">' + icon('upload') + '<h2>Add your statements</h2><p>Import CSV files or PDF statements from your bank and card websites. Everything stays on this device.</p>' +
+    '<div class="btns"><button class="btn primary" data-act="import">Import statements</button><button class="btn" data-act="sample">Try sample data</button></div></div>';
 }
 function segs(tab, items) {
   var cur = S.settings.sub[tab] || items[0][0];

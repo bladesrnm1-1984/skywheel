@@ -394,3 +394,16 @@ a { color: var(--sky); }
 .wrapchips { flex-wrap: wrap; overflow: visible; }
 .chip.own { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 6px; }
 .chip.own .x { border: 0; background: none; color: var(--mute); display: grid; place-items: center; padding: 2px; }
+
+/* ---------- PDF review ---------- */
+.pdf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.pdf-row input { width: 20px; height: 20px; accent-color: var(--ember-2); }
+.pdf-row label { display: grid; gap: 1px; cursor: pointer; }
+.pdf-row label b { font-size: .88rem; font-weight: 650; }
+.pdf-row.off label, .pdf-row.off .inout { opacity: .4; }
+.inout { border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; background: var(--surface); font-family: var(--f-display); font-weight: 800; font-variant-numeric: tabular-nums; display: grid; justify-items: end; line-height: 1.15; min-width: 84px; }
+.inout small { font-family: var(--f-body); font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.inout.out { color: var(--bad); } .inout.in { color: var(--mint); }
+.sticky-foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); background: var(--bg); padding: 10px 0 4px; border-top: 1px solid var(--line); }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--track); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

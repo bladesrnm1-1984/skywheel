@@ -30,16 +30,40 @@ def script(code):
     return "<script>\n" + code.replace("</script", "<\\/script") + "\n</script>"
 
 
+PDFJS = APP / "vendor" / "pdfjs-6.5.438"
+
+
+def pdfjs():
+    """pdf.js as two strings the page runs on demand as inline module scripts (no worker, no network).
+
+    The library's final `export{...}` becomes `globalThis.pdfjsLib = {...}`; the worker module already sets
+    globalThis.pdfjsWorker, which pdf.js uses to run on the main thread instead of starting a Worker."""
+    import re
+    lib = (PDFJS / "pdf.min.mjs").read_text()
+    m = re.search(r"export\{([^}]*)\};?\s*$", lib)
+    assert m, "pdf.js export statement not found"
+    pairs = []
+    for part in m.group(1).split(","):
+        bits = part.strip().split(" as ")
+        pairs.append(f"{bits[-1].strip()}:{bits[0].strip()}")
+    lib = lib[:m.start()] + "globalThis.pdfjsLib={" + ",".join(pairs) + "};"
+    worker = (PDFJS / "pdf.worker.min.mjs").read_text()
+    assert worker.rstrip().endswith("export{WorkerMessageHandler};"), "pdf.js worker export changed"
+    worker = worker.rstrip()[: -len("export{WorkerMessageHandler};")]
+    return {"lib": lib, "worker": worker}
+
+
 def body():
     subprocess.run([sys.executable, str(ROOT / "sample_data" / "make_sample.py")], check=True, capture_output=True)
     sample = {"csv": (ROOT / "sample_data" / "transactions.csv").read_text(),
               "config": json.loads((ROOT / "sample_data" / "household.json").read_text())}
     data = ("window.HEARTH_VERSION=" + json.dumps(VERSION) + ";\n"
+            "window.HEARTH_PDFJS=" + json.dumps(pdfjs()) + ";\n"
             "window.HEARTH_KEYWORDS=" + json.dumps(CATEGORY_KEYWORDS) + ";\n"
             "window.HEARTH_SUB_CATS=" + json.dumps(sorted(SUBSCRIPTION_CATEGORIES)) + ";\n"
             "window.HEARTH_SAMPLE=" + json.dumps(sample) + ";")
     return ("<style>\n" + read("style.css") + "\n</style>\n" + read("shell.html") + "\n"
-            + script(data) + "\n" + "\n".join(script(read(f)) for f in ["engine.js", "csv.js", "content.js", "insights.js"])
+            + script(data) + "\n" + "\n".join(script(read(f)) for f in ["engine.js", "csv.js", "pdfparse.js", "content.js", "insights.js"])
             + "\n" + script(ui()))
 
 

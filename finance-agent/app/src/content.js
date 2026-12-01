@@ -117,7 +117,8 @@
       ['Consumer Financial Protection Bureau: debt collection and paying down debt', 'https://www.consumerfinance.gov/consumer-tools/debt-collection/'],
       ['Google Play Help: cancel, pause or change a subscription', 'https://support.google.com/googleplay/answer/7018481'],
       ['Gal, D. and McShane, B. (2012). Can small victories help win the war? Journal of Marketing Research 49(4).', ''],
-      ['Iglewicz, B. and Hoaglin, D. (1993). How to Detect and Handle Outliers. ASQC Quality Press.', '']
+      ['Iglewicz, B. and Hoaglin, D. (1993). How to Detect and Handle Outliers. ASQC Quality Press.', ''],
+      ['PDF statements are read on this device with Mozilla pdf.js (Apache License 2.0).', 'https://mozilla.github.io/pdf.js/']
     ]
   };
 })(typeof window !== 'undefined' ? window : globalThis);

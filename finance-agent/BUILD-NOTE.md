@@ -96,6 +96,16 @@ netHistory{YYYY-MM: value}, reviewSeen`. `migrate()` in 00-core fills anything m
 `HearthWidget` (4x2, resizable) shows safe to spend, the daily amount and the next three charges from the JSON the page
 sends with `setWidget`. Long-press the home screen → Widgets → Hearth.
 
+## PDF statement import
+- `app/vendor/pdfjs-6.5.438/` holds Mozilla pdf.js (Apache 2.0, legacy build, unmodified). build.py embeds it as two
+  strings (`window.HEARTH_PDFJS`); `src/ui/65-pdf.js` runs them as inline module scripts the first time a PDF is
+  picked. The worker module sets `globalThis.pdfjsWorker`, so pdf.js runs on the main thread: no Worker, no
+  network, works under the native page's CSP. This adds about 1.9 MB to the page.
+- `src/pdfparse.js` turns the text into rows (dates, amounts, Withdrawals/Deposits/Balance columns, sections,
+  signs, CR, Dec->Jan years). Every row goes through a review sheet before import.
+- Test statements: `python sample_data/make_pdf_statements.py app/tests/fixtures` (answer keys in truth.json).
+  Add a fixture for any real statement layout that reads wrong.
+
 ## Decisions
 - No bank linking (SimpleFIN, Plaid, Teller): declined by N8 on 2026-12-01. Hearth stays CSV-import only and makes
   no network requests. Don't propose it again unless he asks.

@@ -3,7 +3,7 @@ var confirmDelete = false;
 function viewMore() {
   var lvl = S.settings.level, h = '';
   h += '<div class="section-head"><h2>Your statements</h2></div><div class="drop" id="drop">' + icon('upload') +
-    '<b>Import CSV files from your bank or card</b><span class="mute small">On your bank\'s website, look for Download or Export transactions, and choose CSV. You can pick several files at once. Re-importing the same months won\'t create duplicates.</span>' +
+    '<b>Import statements from your bank or card</b><span class="mute small">CSV files work best: on your bank\'s website, look for Download or Export transactions. PDF statements work too, and you\'ll check what Hearth found before it\'s added. Pick several files at once; re-importing the same months won\'t create duplicates.</span>' +
     '<div class="btns" style="justify-content:center"><button class="btn primary" data-act="import">Choose files</button>' + (S.sample ? '' : '<button class="btn" data-act="sample">Load sample data</button>') + '</div></div>';
   if (S.imports.length) h += '<div class="card"><h3>Imported</h3><div class="list">' + S.imports.map(function (f) { return '<div class="tx"><span class="wrap">' + esc(f.name) + (f.flipped ? ' <span class="pill info">signs flipped</span>' : '') + '</span><span class="mute small num">' + f.rows + ' rows</span></div>'; }).join('') + '</div><p class="mute small" style="margin-top:8px">' + S.txns.length + ' transactions on this device.</p></div>';
 
@@ -90,25 +90,32 @@ ACT['sample'] = function () { S = sampleState(); R = null; save(); go('home'); t
 function importFiles(files) {
   var list = Array.prototype.slice.call(files || []);
   if (!list.length) return;
-  Promise.all(list.map(function (f) { return f.text().then(function (t) { return { name: f.name, text: t }; }); })).then(importTexts);
+  var isPdf = function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; };
+  var pdfs = list.filter(isPdf), csvs = list.filter(function (f) { return !isPdf(f); });
+  var csvDone = csvs.length ? Promise.all(csvs.map(function (f) { return f.text().then(function (t) { return { name: f.name, text: t }; }); })).then(importTexts) : Promise.resolve();
+  csvDone.then(function () { if (pdfs.length) importPdfs(pdfs); });
 }
 function importTexts(items) {
-  var base = S.sample ? [] : S.txns, msgs = [], all = [], imports = S.sample ? [] : S.imports.slice();
+  var msgs = [], batches = [];
   items.forEach(function (f) {
     var acct = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Account';
     var res = C.parseCSV(f.text, acct, 'auto');
     if (!res.transactions.length) { msgs.push(f.name + ': ' + (res.warnings[0] || 'no transactions found')); return; }
-    all = all.concat(res.transactions);
-    imports.push({ name: f.name, rows: res.transactions.length, flipped: res.flipped, at: new Date().toISOString().slice(0, 10) });
+    batches.push({ name: f.name, txns: res.transactions, flipped: res.flipped });
     res.warnings.forEach(function (w) { msgs.push(f.name + ': ' + w); });
   });
-  if (!all.length) { openSheet('Nothing imported', '<p>' + msgs.map(esc).join('<br>') + '</p><p class="mute small">Hearth needs a CSV with a date column, a description column, and an amount (or debit and credit) column.</p>'); return; }
+  if (!batches.length) { openSheet('Nothing imported', '<p>' + msgs.map(esc).join('<br>') + '</p><p class="mute small">Hearth needs a CSV with a date column, a description column, and an amount (or debit and credit) column, or a PDF statement.</p>'); return; }
+  commitImport(batches, msgs);
+}
+/* Add imported transactions (from CSV or PDF). The first real import replaces the sample data. */
+function commitImport(batches, msgs) {
+  if (!batches.length) return;
+  var imports = S.sample ? [] : S.imports.slice(), base = S.sample ? [] : S.txns, all = [];
+  batches.forEach(function (b) { all = all.concat(b.txns); imports.push({ name: b.name, rows: b.txns.length, flipped: b.flipped, at: new Date().toISOString().slice(0, 10) }); });
   if (S.sample) { var keepSettings = S.settings; S = defaults(); S.settings = keepSettings; }
   var m = C.merge(base, all);
   S.txns = m.transactions; S.sample = false; S.imports = imports;
   haptic('success'); changed(); go('home');
   toast('Added ' + m.added + ' transactions' + (m.skipped ? ', skipped ' + m.skipped + ' already imported' : '') + '.');
-  if (msgs.length) openSheet('Imported with notes', '<p>' + msgs.map(esc).join('<br>') + '</p>');
+  if (msgs && msgs.length) openSheet('Imported with notes', '<p>' + msgs.map(esc).join('<br>') + '</p>');
 }
-
-ACT['newcat-free'] = function () { catCtx = null; ACT.newcat(); };

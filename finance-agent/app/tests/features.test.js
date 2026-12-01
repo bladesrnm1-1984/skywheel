@@ -438,3 +438,78 @@ test('sorting: bills, subscriptions and activity', async () => {
   assert.deepEqual(p.errors, []);
   await p.ctx.close();
 });
+
+// ---------------------------------------------------------------- PDF statements
+const fs = require('fs'), path = require('path');
+const FIX = path.join(__dirname, 'fixtures'), TRUTH = JSON.parse(fs.readFileSync(path.join(FIX, 'truth.json')));
+
+test('PDF statements: every fixture is read exactly (dates, descriptions, money in/out)', async () => {
+  const p = await open();
+  for (const [f, t] of Object.entries(TRUTH)) {
+    const b64 = fs.readFileSync(path.join(FIX, f)).toString('base64');
+    const res = await p.evaluate(([b, pw]) => HearthPDFApp.parse(b, pw), [b64, t.password || null]);
+    if (t.scanned) { assert.equal(res.scanned, true, f); continue; }
+    assert.equal(res.kind, t.kind, f + ' kind');
+    assert.deepEqual(res.rows.map(r => [r.date, r.description, r.amount]), t.rows.map(r => [r.date, r.description, r.amount]), f);
+  }
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('PDF import: pick a file, review, untick, flip, import', async () => {
+  const p = await open({ hash: 'more' });
+  await p.setInputFiles('#fileInput', path.join(FIX, 'card.pdf'));
+  await p.waitForSelector('.pdf-row');
+  assert.match(await p.textContent('#sheet'), /Card statement/);
+  assert.equal(await p.locator('.pdf-row').count(), 8);
+  await p.uncheck('[data-pdfkeep="0:7"]');                 // drop the interest row
+  await p.click('[data-pdfflip="0:2"]');                    // flip Spotify to money in...
+  await p.click('[data-pdfflip="0:2"]');                    // ...and back
+  assert.match(await p.textContent('[data-act="pdf-import"]'), /Import 7 transactions/);
+  await p.click('[data-act="pdf-import"]');
+  const s = await state(p);
+  assert.equal(s.sample, false);
+  assert.equal(s.txns.length, 7);
+  const pay = s.txns.find(t => t.description === 'PAYMENT THANK YOU');
+  assert.equal(pay.amount, 500); assert.equal(pay.category, 'Transfers', 'card payment is money moved, not income');
+  assert.equal(s.txns.find(t => t.description === 'SHELL OIL 5744').category, 'Gas & Fuel');
+  assert.ok(s.imports.some(i => i.name === 'card.pdf'));
+  // importing the same statement again adds nothing
+  await p.setInputFiles('#fileInput', path.join(FIX, 'card.pdf'));
+  await p.waitForSelector('[data-act="pdf-import"]');
+  await p.click('[data-act="pdf-import"]');
+  assert.equal((await state(p)).txns.length, 8, 'only the row unticked last time is new');
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('PDF import: locked file asks for the password; scanned file explains', async () => {
+  const p = await open({ hash: 'more' });
+  await p.setInputFiles('#fileInput', [path.join(FIX, 'locked.pdf'), path.join(FIX, 'scanned.pdf')]);
+  await p.waitForSelector('#pdfPw');
+  await p.fill('#pdfPw', 'wrong');
+  await p.click('#pwForm button[type="submit"]');
+  await p.waitForSelector('#pwForm [role="alert"]');
+  await p.fill('#pdfPw', 'hearth123');
+  await p.click('#pwForm button[type="submit"]');
+  await p.waitForSelector('.pdf-row');
+  assert.equal(await p.locator('.pdf-row').count(), 6);
+  assert.match(await p.textContent('#sheet'), /no readable text/);
+  await p.click('[data-act="pdf-import"]');
+  assert.equal((await state(p)).txns.length, 6);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('PDF import: skipping a locked file imports nothing from it', async () => {
+  const p = await open({ hash: 'more' });
+  await p.setInputFiles('#fileInput', path.join(FIX, 'locked.pdf'));
+  await p.waitForSelector('#pwSkip');
+  await p.click('#pwSkip');
+  await p.waitForSelector('.pdf-file');
+  assert.match(await p.textContent('#sheet'), /Skipped: the file is password-protected/);
+  assert.equal(await p.isDisabled('[data-act="pdf-import"]'), true);
+  assert.equal((await state(p)).sample, true, 'sample data untouched');
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});

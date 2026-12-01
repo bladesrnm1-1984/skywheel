@@ -1,0 +1,241 @@
+{
+ "checking.pdf": {
+  "kind": "bank",
+  "rows": [
+   {
+    "date": "2026-10-01",
+    "description": "OAK RIDGE APARTMENTS RENT",
+    "amount": -1850.0
+   },
+   {
+    "date": "2026-10-02",
+    "description": "ACME CORP PAYROLL DIRECT DEP",
+    "amount": 3150.0
+   },
+   {
+    "date": "2026-10-03",
+    "description": "NETFLIX.COM",
+    "amount": -15.49
+   },
+   {
+    "date": "2026-10-05",
+    "description": "GEICO INSURANCE",
+    "amount": -128.5
+   },
+   {
+    "date": "2026-10-06",
+    "description": "COINBASE.COM ACH TRANSFER",
+    "amount": -100.0
+   },
+   {
+    "date": "2026-10-09",
+    "description": "TRADER JOE'S #552 OAKLAND CA",
+    "amount": -84.12
+   },
+   {
+    "date": "2026-10-12",
+    "description": "CITY ELECTRIC CO",
+    "amount": -212.4
+   },
+   {
+    "date": "2026-10-16",
+    "description": "ACME CORP PAYROLL DIRECT DEP",
+    "amount": 3150.0
+   },
+   {
+    "date": "2026-10-18",
+    "description": "REFUND AMAZON MKTPLACE",
+    "amount": 23.99
+   },
+   {
+    "date": "2026-10-21",
+    "description": "TOYOTA FINANCIAL AUTO PAY",
+    "amount": -389.0
+   },
+   {
+    "date": "2026-10-30",
+    "description": "ACME CORP PAYROLL DIRECT DEP",
+    "amount": 3150.0
+   },
+   {
+    "date": "2026-10-31",
+    "description": "MONTHLY SERVICE FEE",
+    "amount": -5.0
+   }
+  ]
+ },
+ "card.pdf": {
+  "kind": "card",
+  "rows": [
+   {
+    "date": "2026-12-15",
+    "description": "PAYMENT THANK YOU",
+    "amount": 500.0
+   },
+   {
+    "date": "2026-12-20",
+    "description": "AMAZON MKTPLACE RETURN",
+    "amount": 23.99
+   },
+   {
+    "date": "2026-12-08",
+    "description": "SPOTIFY USA",
+    "amount": -11.99
+   },
+   {
+    "date": "2026-12-24",
+    "description": "BEST BUY 00342",
+    "amount": -1149.99
+   },
+   {
+    "date": "2027-01-02",
+    "description": "SHELL OIL 5744",
+    "amount": -48.2
+   },
+   {
+    "date": "2027-01-04",
+    "description": "STARBUCKS STORE 1123",
+    "amount": -6.45
+   },
+   {
+    "date": "2026-12-28",
+    "description": "LATE FEE",
+    "amount": -39.0
+   },
+   {
+    "date": "2027-01-05",
+    "description": "INTEREST CHARGE ON PURCHASES",
+    "amount": -22.14
+   }
+  ]
+ },
+ "signed.pdf": {
+  "kind": "bank",
+  "rows": [
+   {
+    "date": "2026-11-03",
+    "description": "SAFEWAY #1234",
+    "amount": -67.2
+   },
+   {
+    "date": "2026-11-04",
+    "description": "ZELLE FROM JOHN DOE",
+    "amount": 120.0
+   },
+   {
+    "date": "2026-11-12",
+    "description": "CHECK 1042",
+    "amount": -250.0
+   },
+   {
+    "date": "2026-11-15",
+    "description": "INTEREST PAID",
+    "amount": 0.42
+   },
+   {
+    "date": "2026-11-20",
+    "description": "UBER TRIP",
+    "amount": -18.4
+   },
+   {
+    "date": "2026-11-28",
+    "description": "DOORDASH*THAI PALACE",
+    "amount": -32.1
+   }
+  ]
+ },
+ "locked.pdf": {
+  "kind": "bank",
+  "rows": [
+   {
+    "date": "2026-11-03",
+    "description": "SAFEWAY #1234",
+    "amount": -67.2
+   },
+   {
+    "date": "2026-11-04",
+    "description": "ZELLE FROM JOHN DOE",
+    "amount": 120.0
+   },
+   {
+    "date": "2026-11-12",
+    "description": "CHECK 1042",
+    "amount": -250.0
+   },
+   {
+    "date": "2026-11-15",
+    "description": "INTEREST PAID",
+    "amount": 0.42
+   },
+   {
+    "date": "2026-11-20",
+    "description": "UBER TRIP",
+    "amount": -18.4
+   },
+   {
+    "date": "2026-11-28",
+    "description": "DOORDASH*THAI PALACE",
+    "amount": -32.1
+   }
+  ],
+  "password": "hearth123"
+ },
+ "scanned.pdf": {
+  "scanned": true
+ },
+ "union.pdf": {
+  "kind": "bank",
+  "rows": [
+   {
+    "date": "2026-09-02",
+    "description": "POS PURCHASE KROGER #771",
+    "amount": -54.18
+   },
+   {
+    "date": "2026-09-03",
+    "description": "ACH DEPOSIT EMPLOYER PAYROLL",
+    "amount": 2210.0
+   },
+   {
+    "date": "2026-09-08",
+    "description": "ATM WITHDRAWAL 1ST ST",
+    "amount": -60.0
+   },
+   {
+    "date": "2026-09-15",
+    "description": "VENMO PAYMENT 1023",
+    "amount": -25.0
+   },
+   {
+    "date": "2026-09-30",
+    "description": "DIVIDEND",
+    "amount": 0.87
+   }
+  ]
+ },
+ "card_cr.pdf": {
+  "kind": "card",
+  "rows": [
+   {
+    "date": "2026-10-22",
+    "description": "TARGET 00012",
+    "amount": -64.31
+   },
+   {
+    "date": "2026-10-25",
+    "description": "AUTOPAY PAYMENT",
+    "amount": 300.0
+   },
+   {
+    "date": "2026-11-02",
+    "description": "HULU 877-8244858 CA",
+    "amount": -17.99
+   },
+   {
+    "date": "2026-11-09",
+    "description": "REI #45 RETURN",
+    "amount": 42.5
+   }
+  ]
+ }
+}

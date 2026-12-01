@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Skywheel Vault</title>
+<style>
+:root{--bg:#0e1224;--panel:#161b33;--ink:#e8eaf6;--mute:#9aa3c7;--gold:#e8c65a;--line:#2f3866;--ok:#5fd08a;--warn:#e8a23a;--bad:#ef6b6b;--field:#0b0f1e}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f6f3ec;--panel:#fffdf8;--ink:#1f2340;--mute:#5c6384;--gold:#9a7300;--line:#d9d2c0;--ok:#1d7a44;--warn:#9a5a00;--bad:#b42323;--field:#fff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 16px 64px}
+h1{font-family:Georgia,serif;color:var(--gold);font-weight:500;font-size:2rem;margin:0}
+.mute{color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:18px}
+.tabs{display:flex;gap:8px;margin-top:22px}
+.tabs button{flex:1}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 14px;min-height:44px}
+button.on,button.primary{background:var(--gold);color:#14172b;border-color:var(--gold);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px 14px;text-align:center;cursor:pointer}
+.drop.hover{border-color:var(--gold)}
+label{display:block;font-weight:600;margin:16px 0 6px}
+.row{display:flex;gap:8px}
+input[type=password],input[type=text]{flex:1;min-width:0;font:15px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);min-height:44px}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .2s}
+.small{font-size:.88rem}
+ul.files{list-style:none;padding:0;margin:10px 0 0}
+ul.files li{padding:6px 0;border-bottom:1px solid var(--line);word-break:break-all}
+#status{min-height:1.5em;margin-top:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>✦ Skywheel Vault</h1>
+<p class="mute">Encrypt files with AES-256-GCM, entirely on this device. Nothing is uploaded, because this page has no network access at all.</p>
+
+<div class="tabs" role="tablist">
+  <button id="tEnc" class="on" role="tab" aria-selected="true">Encrypt</button>
+  <button id="tDec" role="tab" aria-selected="false">Decrypt</button>
+</div>
+
+<div class="card">
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose files">
+    <strong id="dropTitle">Drop files here or tap to choose</strong>
+    <div class="mute small" id="dropHint">Any file type. Each file becomes its own .vault file.</div>
+  </div>
+  <input id="file" type="file" multiple hidden>
+  <ul class="files" id="list"></ul>
+
+  <label for="pw">Passphrase</label>
+  <div class="row">
+    <input id="pw" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off">
+    <button id="show" type="button" aria-label="Show passphrase">Show</button>
+  </div>
+  <div id="encOnly">
+    <div class="meter"><i id="bar"></i></div>
+    <div class="small" id="strength">&nbsp;</div>
+    <div class="row" style="margin-top:10px">
+      <button id="gen" type="button">Generate strong passphrase</button>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <p class="small mute">Write the passphrase down or keep it in a password manager. <b>There is no recovery.</b> If you lose it, the file can never be opened, by you or anyone else.</p>
+  </div>
+
+  <button id="go" class="primary" style="width:100%;margin-top:14px" disabled>Encrypt</button>
+  <div id="status" role="status" aria-live="polite"></div>
+</div>
+
+<details class="card">
+  <summary>Why AI can't crack this</summary>
+  <ul class="small">
+    <li><b>AES-256-GCM.</b> This is the standard cipher used by governments and banks. Brute-forcing a 256-bit key would take more energy than the Sun puts out, whether the attacker uses AI or not.</li>
+    <li><b>Expensive guessing.</b> Your passphrase goes through PBKDF2-SHA-256 with 1,000,000 rounds and a random salt. Each guess costs an attacker a million hashes, and precomputed tables are useless.</li>
+    <li><b>Strong passphrases required.</b> AI is good at guessing human-style passwords, so Vault refuses weak ones and can generate about 130-bit random ones that no guessing model can predict.</li>
+    <li><b>Tamper-proof.</b> GCM authenticates every byte, including the header. If anything changes, decryption fails instead of returning corrupted data.</li>
+    <li><b>Hidden filename.</b> The original name and type are encrypted along with the contents.</li>
+    <li><b>No network.</b> A Content Security Policy blocks every connection. Keys exist only in this tab's memory.</li>
+  </ul>
+  <p class="small mute">What it can't protect against: malware or keyloggers already on your device, someone watching you type, or a weak passphrase you reuse elsewhere.</p>
+</details>
+</main>
+
+<script>
+(() => {
+'use strict';
+const MAGIC = [0x53, 0x4B, 0x56, 0x31];          // "SKV1"
+const ITER = 1_000_000;                           // PBKDF2-SHA-256 rounds
+const HDR = 4 + 4 + 16 + 12;                      // magic | iter | salt | iv
+const MIN_BITS = 64;
+const enc = new TextEncoder(), dec = new TextDecoder();
+const $ = id => document.getElementById(id);
+let mode = 'enc', files = [];
+
+function setMode(m) {
+  mode = m;
+  $('tEnc').classList.toggle('on', m === 'enc'); $('tEnc').setAttribute('aria-selected', m === 'enc');
+  $('tDec').classList.toggle('on', m === 'dec'); $('tDec').setAttribute('aria-selected', m === 'dec');
+  $('encOnly').hidden = m !== 'enc';
+  $('dropHint').textContent = m === 'enc' ? 'Any file type. Each file becomes its own .vault file.' : 'Choose .vault files to unlock.';
+  $('pw').autocomplete = m === 'enc' ? 'new-password' : 'current-password';
+  files = []; renderList(); status(''); update();
+}
+$('tEnc').onclick = () => setMode('enc');
+$('tDec').onclick = () => setMode('dec');
+
+// ---- file picking ----
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hover'); };
+drop.ondragleave = () => drop.classList.remove('hover');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hover'); addFiles(e.dataTransfer.files); };
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+function addFiles(list) { files.push(...list); renderList(); update(); }
+function renderList() {
+  $('list').innerHTML = '';
+  for (const f of files) { const li = document.createElement('li'); li.textContent = `${f.name} · ${fmt(f.size)}`; $('list').append(li); }
+}
+const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+
+// ---- passphrase ----
+$('show').onclick = () => { const p = $('pw'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('show').textContent = s ? 'Hide' : 'Show'; };
+$('pw').oninput = update;
+
+// Conservative estimate: character-pool entropy, penalised for repeats and common patterns.
+function bits(pw) {
+  if (!pw) return 0;
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/[0-9]/.test(pw)) pool += 10;
+  if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;
+  const unique = new Set(pw).size;
+  let b = Math.min(pw.length, unique * 2) * Math.log2(pool);
+  if (/(password|qwerty|letmein|admin|welcome|iloveyou|123|abc|19\d\d|20\d\d)/i.test(pw)) b *= 0.5;
+  if (/^[A-Za-z]+[0-9!@#$%]{0,4}$/.test(pw) && pw.length < 16) b *= 0.6; // "Word2024!" shape
+  return Math.round(b);
+}
+function update() {
+  const pw = $('pw').value;
+  if (mode === 'enc') {
+    const b = bits(pw), pct = Math.min(100, b / 1.3);
+    const [cls, msg] = !pw ? ['', ' '] : b < MIN_BITS ? ['bad', `Too weak to use (~${b} bits). Make it longer or generate one.`]
+      : b < 90 ? ['warn', `Acceptable (~${b} bits). Longer is safer.`] : ['ok', b >= 128 ? 'Very strong (128+ bits).' : `Strong (~${b} bits).`];
+    $('bar').style.width = pct + '%';
+    $('bar').style.background = `var(--${cls || 'line'})`;
+    $('strength').className = 'small ' + cls; $('strength').textContent = msg;
+    $('go').disabled = !files.length || b < MIN_BITS;
+    $('go').textContent = files.length > 1 ? `Encrypt ${files.length} files` : 'Encrypt';
+  } else {
+    $('go').disabled = !files.length || !pw;
+    $('go').textContent = files.length > 1 ? `Decrypt ${files.length} files` : 'Decrypt';
+  }
+}
+$('gen').onclick = () => {
+  // 28 characters from a 26-symbol unambiguous alphabet ≈ 131 bits, grouped for readability.
+  const A = 'abcdefghjkmnpqrstuvwxyz234';                 // 26 symbols, no 0/o/1/l/i
+  const out = []; const r = new Uint8Array(64);
+  while (out.length < 28) { crypto.getRandomValues(r); for (const x of r) if (x < 234 && out.length < 28) out.push(A[x % 26]); }
+  $('pw').value = out.join('').match(/.{4}/g).join('-');
+  $('pw').type = 'text'; $('show').textContent = 'Hide'; update();
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('pw').value); status('Passphrase copied. Save it somewhere safe.', 'ok'); }
+  catch { $('pw').type = 'text'; $('pw').select(); status('Select and copy the passphrase manually.', 'warn'); }
+};
+
+// ---- crypto ----
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptFile(file, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const header = new Uint8Array(HDR);
+  header.set(MAGIC, 0); new DataView(header.buffer).setUint32(4, ITER); header.set(salt, 8); header.set(iv, 24);
+  const meta = enc.encode(JSON.stringify({ name: file.name, type: file.type || 'application/octet-stream' }));
+  const data = new Uint8Array(await file.arrayBuffer());
+  const plain = new Uint8Array(4 + meta.length + data.length);
+  new DataView(plain.buffer).setUint32(0, meta.length); plain.set(meta, 4); plain.set(data, 4 + meta.length);
+  const key = await deriveKey(pw, salt, ITER);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: header }, key, plain);
+  plain.fill(0); data.fill(0);
+  return new Blob([header, ct], { type: 'application/octet-stream' });
+}
+async function decryptFile(file, pw) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf.length < HDR + 16 || MAGIC.some((b, i) => buf[i] !== b)) throw new Error('Not a Vault file.');
+  const header = buf.slice(0, HDR);
+  const iter = new DataView(header.buffer).getUint32(4);
+  if (iter < 100_000 || iter > 20_000_000) throw new Error('Unsupported or damaged file.');
+  const key = await deriveKey(pw, header.slice(8, 24), iter);
+  let plain;
+  try { plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: header.slice(24, 36), additionalData: header }, key, buf.subarray(HDR))); }
+  catch { throw new Error('Wrong passphrase, or the file was modified.'); }
+  const mlen = new DataView(plain.buffer).getUint32(0);
+  const meta = JSON.parse(dec.decode(plain.subarray(4, 4 + mlen)));
+  const name = String(meta.name || 'decrypted').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_');
+  return { name, blob: new Blob([plain.subarray(4 + mlen)], { type: String(meta.type || 'application/octet-stream') }) };
+}
+function save(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}
+function status(msg, cls = '') { $('status').className = cls; $('status').textContent = msg; }
+
+$('go').onclick = async () => {
+  const pw = $('pw').value; if (!pw || !files.length) return;
+  $('go').disabled = true; let ok = 0; const errs = [];
+  for (const [i, f] of files.entries()) {
+    status(`${mode === 'enc' ? 'Encrypting' : 'Decrypting'} ${i + 1} of ${files.length}: ${f.name}…`);
+    try {
+      if (mode === 'enc') save(await encryptFile(f, pw), f.name + '.vault');
+      else { const r = await decryptFile(f, pw); save(r.blob, r.name); }
+      ok++;
+    } catch (e) { errs.push(`${f.name}: ${e.message || 'Failed (file may be too large for this browser).'}`); }
+  }
+  if (errs.length) status(errs.join(' · '), 'bad');
+  else { status(`Done: ${ok} file${ok > 1 ? 's' : ''} ${mode === 'enc' ? 'encrypted' : 'decrypted'}.`, 'ok'); files = []; renderList(); }
+  update();
+};
+
+if (!window.crypto?.subtle) { status('This browser cannot do secure encryption here. Open the page over https or as a local file.', 'bad'); }
+setMode('enc');
+})();
+</script>
+</body>
+</html>

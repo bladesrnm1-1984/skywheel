@@ -107,8 +107,8 @@ sends with `setWidget`. Long-press the home screen → Widgets → Hearth.
   Add a fixture for any real statement layout that reads wrong.
 
 ## Decisions
-- Hearth is private: code moves to a private repo (bladesrnm1-1984/hearth), off the public skywheel repo. Pull
-  request #1 on skywheel was closed unmerged on 2026-12-02. The web artifact is private to N8.
+- Hearth's code stays in the public skywheel repo (N8, 2026-12-02); no move to a private repo. Pull request #1 was
+  closed unmerged the same day. The web artifact is private to N8. Never commit signing keys or keystore.properties.
 - No bank linking (SimpleFIN, Plaid, Teller): declined by N8 on 2026-12-01. Hearth stays CSV-import only and makes
   no network requests. Don't propose it again unless he asks.
 

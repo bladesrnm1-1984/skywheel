@@ -75,15 +75,14 @@ Page hooks for the shells (`window.HearthApp`): `importText(name, text)`, `go(ta
   Maven at first; it has since built successfully in the container. If Android Studio suggests a newer AGP, accept it.
 - **EAS**: `eas init` in `native/ios` the first time to link the project to your Expo account.
 
-## Android signing (since 2.2.0)
-- The app is signed with N8's own key: `%USERPROFILE%\keys\hearth-upload.jks`, made once by `Make-Upload-Key.bat`,
-  with its password in `native/android/keystore.properties`. Both stay on his PC and are never committed.
-- `Build-Android-Now.bat` builds `app-release.apk` (install on the phone) and `app-release.aab` (Play) with that key, so
-  every update installs over the last and keeps the phone's data. **Bump `versionCode`** for each build.
-- The earlier `hearth-debug.keystore` was committed to the then-public skywheel repo, so it is retired: anyone could
-  have copied it. Moving to the new key needs one uninstall: back up in Hearth, uninstall, install the new APK, restore.
-- The cloud container can still compile-check: `echo sdk.dir=/opt/android-sdk > local.properties && gradle --no-daemon
-  assembleRelease` gives an unsigned APK (not installable), which is enough to catch build errors.
+## Android signing
+- **Phone APKs** use the pinned `hearth-debug.keystore` (committed, standard password "android"): Claude builds them in
+  the cloud and sends them in chat, and they install over each other so the phone keeps its data. N8 chose this on
+  2026-12-02 for convenience, knowing the key is public: only install Hearth APKs from his own chat or PC.
+  Cloud build: `cd native/android && echo sdk.dir=/opt/android-sdk > local.properties && gradle --no-daemon assembleDebug`.
+  **Bump `versionCode`** for each APK.
+- **Play Store bundle** uses N8's upload key (`Make-Upload-Key.bat`, `keystore.properties`, both PC-only, never
+  committed). `Build-Android-Now.bat` builds the phone APK (assembleDebug) and the Play bundle (bundleRelease).
 - The root `build.gradle` pins Netty 4.1.118 for the build tools (the container's Maven mirror refuses the older one).
 
 ## Saved data (hearth.v1, version 2)

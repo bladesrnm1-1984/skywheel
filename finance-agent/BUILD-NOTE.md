@@ -75,16 +75,16 @@ Page hooks for the shells (`window.HearthApp`): `importText(name, text)`, `go(ta
   Maven at first; it has since built successfully in the container. If Android Studio suggests a newer AGP, accept it.
 - **EAS**: `eas init` in `native/ios` the first time to link the project to your Expo account.
 
-## Android test APK (no store needed)
-Built in the cloud container (Android SDK at /opt/android-sdk, Google hosts allowed by the `skywheel` environment):
-`cd native/android && echo sdk.dir=/opt/android-sdk > local.properties && gradle --no-daemon assembleDebug`
-→ `app/build/outputs/apk/debug/app-debug.apk`. It's signed with the pinned `hearth-debug.keystore` (committed,
-standard debug password), so each new APK installs as an update and keeps the phone's data. **Bump `versionCode`**
-for each new APK. A Play Store install is signed differently: to switch from this APK to the Play version,
-back up in the app, uninstall, install from Play, and restore.
-
-The root `build.gradle` pins Netty 4.1.118 for the build tools: the container's Maven mirror refuses the older
-Netty version AGP 8.13 asks for. `lintDebug` hits the same mirror filter for groovy/asm and was not run.
+## Android signing (since 2.2.0)
+- The app is signed with N8's own key: `%USERPROFILE%\keys\hearth-upload.jks`, made once by `Make-Upload-Key.bat`,
+  with its password in `native/android/keystore.properties`. Both stay on his PC and are never committed.
+- `Build-Android-Now.bat` builds `app-release.apk` (install on the phone) and `app-release.aab` (Play) with that key, so
+  every update installs over the last and keeps the phone's data. **Bump `versionCode`** for each build.
+- The earlier `hearth-debug.keystore` was committed to the then-public skywheel repo, so it is retired: anyone could
+  have copied it. Moving to the new key needs one uninstall: back up in Hearth, uninstall, install the new APK, restore.
+- The cloud container can still compile-check: `echo sdk.dir=/opt/android-sdk > local.properties && gradle --no-daemon
+  assembleRelease` gives an unsigned APK (not installable), which is enough to catch build errors.
+- The root `build.gradle` pins Netty 4.1.118 for the build tools (the container's Maven mirror refuses the older one).
 
 ## Saved data (hearth.v1, version 2)
 `txns, imports, cfg{debts, known_subscriptions, large_purchase_threshold}, settings{level, theme, sensitivity, alerts, sub}`,
@@ -107,6 +107,8 @@ sends with `setWidget`. Long-press the home screen → Widgets → Hearth.
   Add a fixture for any real statement layout that reads wrong.
 
 ## Decisions
+- Hearth is private: code moves to a private repo (bladesrnm1-1984/hearth), off the public skywheel repo. Pull
+  request #1 on skywheel was closed unmerged on 2026-12-02. The web artifact is private to N8.
 - No bank linking (SimpleFIN, Plaid, Teller): declined by N8 on 2026-12-01. Hearth stays CSV-import only and makes
   no network requests. Don't propose it again unless he asks.
 

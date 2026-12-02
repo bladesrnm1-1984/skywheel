@@ -25,10 +25,12 @@ if not exist keystore.properties (
   pause & exit /b 1
 )
 
-call gradlew.bat bundleRelease
+call gradlew.bat assembleRelease bundleRelease
 if errorlevel 1 ( echo. & echo Build failed. Copy the red error text above and send it to Claude. & pause & exit /b 1 )
 echo.
-echo Done: %~dp0app\build\outputs\bundle\release\app-release.aab
-echo Upload that file in Play Console. Bump versionCode in app\build.gradle before the next release.
-explorer "%~dp0app\build\outputs\bundle\release"
+echo Done.
+echo   For your phone:  %~dp0app\build\outputs\apk\release\app-release.apk
+echo   For Play:        %~dp0app\build\outputs\bundle\release\app-release.aab
+echo Copy the .apk to your phone and tap it to install. Bump versionCode in app\build.gradle before the next release.
+explorer "%~dp0app\build\outputs\apk\release"
 pause

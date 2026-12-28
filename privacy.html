@@ -22,19 +22,19 @@ a{color:var(--gold)}
 <body>
 <main>
 <h1>Skywheel Privacy Policy</h1>
-<p class="mute">Effective December 16, 2026 · Applies to the Skywheel apps for iPhone, iPad and Android, and the Skywheel web version.</p>
+<p class="mute">Effective December 27, 2026 · Applies to the Skywheel apps for iPhone, iPad and Android, and the Skywheel web version.</p>
 
 <section>
 <h2>The short version</h2>
-<p>Skywheel works on your device. Birth details, notes and journal entries stay on your phone, tablet or computer unless <b>you</b> choose to export or share them. Skywheel has no accounts, no ads, no tracking and no analytics, and it does not sell or share your data with anyone.</p>
+<p>Skywheel works on your device. In the iPhone, iPad and Android apps, birth details, notes and journal entries stay on your device unless <b>you</b> choose to export or share them. Skywheel has no accounts of its own, no ads, no tracking and no analytics, and it does not sell your data. The few things that leave your device are listed below.</p>
 </section>
 
 <section>
 <h2>What Skywheel stores, and where</h2>
 <ul>
-<li><b>Birth details</b> you enter (names, dates, times and places of birth), your <b>settings</b>, <b>notes</b>, <b>daily check-ins</b> and <b>Sky Quest progress</b> are stored only on your device.</li>
+<li><b>Birth details</b> you enter (names, dates, times and places of birth), your <b>settings</b>, <b>notes</b>, <b>daily check-ins</b> and <b>Sky Quest progress</b> are stored on your device. (The web version can also sync them; see “The web version” below.)</li>
 <li>If you turn on the <b>PIN lock</b>, this data is encrypted on your device with AES-256 using a key made from your PIN. Your PIN itself is never stored or sent anywhere.</li>
-<li>The <b>Home Screen and Lock Screen widgets</b> read a small summary (Moon phase, Moon sign, the day's aspects, your top transit and countdowns) that the app saves on the same device.</li>
+<li>The <b>Home Screen and Lock Screen widgets</b> read a small summary (the name of the person whose chart is open, Moon phase, Moon sign, the day's aspects, your top transit and countdowns) that the app saves on the same device. The PIN lock does not encrypt this summary.</li>
 <li>Your device's own backup (iCloud Backup or Google backup) may include Skywheel's data, under Apple's or Google's privacy terms. You control this in your device settings.</li>
 </ul>
 </section>
@@ -42,8 +42,10 @@ a{color:var(--gold)}
 <section>
 <h2>What Skywheel sends off your device</h2>
 <ul>
-<li><b>Nothing automatically.</b> Charts, forecasts and readings are calculated on your device.</li>
-<li><b>Place search:</b> cities in the built-in list work offline. Only when you tap "Search online for another place" does Skywheel send the place name you typed to the Open-Meteo geocoding service to look up its coordinates. Nothing else is sent with it, and Skywheel does not receive or keep a copy.</li>
+<li>Charts, forecasts and readings are calculated on your device. None of them are sent anywhere.</li>
+<li><b>Place search:</b> from version 1.7.6, the town list and the map for picking a birthplace are built into the app and work offline. The place names you type are not sent anywhere. Versions before 1.7.6 send a place name that is not in their built-in list to the Open-Meteo geocoding service to look up its coordinates, without names, birth dates or times. Like any website, Open-Meteo sees your internet (IP) address (<a href="https://open-meteo.com/en/terms">Open-Meteo's terms and privacy</a>).</li>
+<li><b>Finding a Hue Bridge:</b> only if you tap "Find it" in the Hue lights card. See “Home Wi-Fi and Philips Hue” below.</li>
+<li><b>App Store and Google Play:</b> the app asks your phone's store for Skywheel Pro prices and whether Pro is active. See “Skywheel Pro purchases” below.</li>
 <li>When <b>you</b> choose to export a backup, share a picture, video or file, or share a friend code, it goes wherever you send it (for example iCloud Drive, Google Drive or a message). Those services handle it under their own privacy terms.</li>
 <li>A friend code contains the birth details of the person who shared it. Only share yours with people you trust.</li>
 </ul>
@@ -51,12 +53,19 @@ a{color:var(--gold)}
 
 <section>
 <h2>Camera and motion sensors</h2>
-<p>The Sky camera and QR code scanning use the camera only while those screens are open. The picture is processed on your device to draw the sky or read a code. It is not saved or sent anywhere. Motion sensors are used to aim the sky view and stay on your device.</p>
+<p>The Sky camera and QR code scanning use the camera only while those screens are open. The camera view is processed on your device to draw the sky or read a code, and is not sent anywhere. A picture is saved only if you tap the photo button in the Sky camera, and you choose where it goes. Motion sensors are used to aim the sky view and stay on your device.</p>
+</section>
+
+<section>
+<h2>Your location</h2>
+<p>Starting with version 1.7.6 on iPhone, iPad and Android, the Sky camera can use your location, only when you tap "Use my location" and allow it. Skywheel uses it on your device to draw the sky above you, and keeps only the nearest town, or a position rounded to about a tenth of a degree if no town is near. Skywheel does not send it anywhere. You can type a town instead.</p>
 </section>
 
 <section>
 <h2>Home Wi-Fi and Philips Hue</h2>
-<p>If you turn on Hue lights, Skywheel talks directly to your Hue Bridge over your own Wi-Fi to change your lights' colors. Nothing is sent to us.</p>
+<p>If you set up Hue lights, Skywheel talks directly to your Hue Bridge over your own Wi-Fi to change your lights' colors.</p>
+<p>If you tap <b>Find it</b>, Skywheel also contacts Philips Hue's online bridge finder (discovery.meethue.com) over the internet to look up your bridge's address on your network. The request contains nothing you entered in Skywheel, but that service sees your internet (IP) address and uses it to find your bridge. Philips Hue handles it under its own privacy terms. To skip this step, type your bridge's address yourself; the Hue app shows it.</p>
+<p>The bridge's address and the key it gives Skywheel are saved on your device. Nothing about your lights is sent to us.</p>
 </section>
 
 <section>
@@ -66,21 +75,26 @@ a{color:var(--gold)}
 
 <section>
 <h2>Comparing charts and moving to a new phone</h2>
-<p>Friend codes and phone-to-phone transfers use QR codes shown on one screen and scanned by another phone. Nothing goes through the internet.</p>
+<p>Friend codes and phone-to-phone transfers can use QR codes shown on one screen and scanned by another phone. Scanning a code sends nothing through the internet. If you copy a friend code and send it in a message instead, it travels through the service you choose.</p>
 </section>
 
 <section>
 <h2>Feedback, videos and files</h2>
-<p>"Send feedback" opens an email or the share sheet with your app version and phone model filled in. Nothing is sent until you choose to send it. Videos, pictures, storybooks and 3D print files go only where you save or share them.</p>
+<p>"Send feedback" opens an email or the share sheet with technical details filled in: your app version, platform, device and browser details, screen size, language, detail level, graphics setting and the date. You can read and remove them before sending. Nothing is sent until you choose to send it. Videos, pictures, storybooks and 3D print files go only where you save or share them.</p>
 </section>
 
 <section>
 <h2>Skywheel Pro purchases</h2>
-<p>Skywheel Pro is bought through the App Store or Google Play, under Apple's or Google's own terms. They handle the payment; Skywheel never sees your card or payment details and only learns whether Pro is active on your device. You can cancel a subscription or restore a purchase in your App Store or Google Play account, or from Settings in Skywheel.</p>
+<p>Skywheel Pro is bought through the App Store or Google Play, under Apple's or Google's own terms. They handle the payment; Skywheel never sees your card or payment details and only learns the prices, which plan is active, and when it renews or ends. The app checks this with the store when it opens. We have no server that receives it. You can cancel a subscription or restore a purchase in your App Store or Google Play account, or from Settings in Skywheel.</p>
 </section>
 <section>
 <h2>Notifications</h2>
 <p>If you turn on alerts, Skywheel schedules them on your device. No push-notification server is used, and you can turn alerts off at any time in the app or in your device settings.</p>
+</section>
+
+<section>
+<h2>The web version</h2>
+<p>The Skywheel web version runs on claude.ai. If you use it while signed in to Claude, your people, notes, check-ins and Sky Quest progress are saved to your Claude account so they sync between your devices, and Anthropic stores them under its own privacy terms. The PIN lock encrypts the copy on your device, not the synced copy. Hue lights are not available there.</p>
 </section>
 
 <section>
@@ -90,7 +104,7 @@ a{color:var(--gold)}
 
 <section>
 <h2>Deleting your data</h2>
-<p>Delete people inside the app, use Settings → “Delete everything”, or uninstall Skywheel to remove everything it stored on your device. Backup files you exported yourself must be deleted from wherever you saved them.</p>
+<p>Delete people inside the app, or use Settings → “Delete everything” to remove all people, notes and settings. Your PIN, your Skywheel Pro status and a few "already shown" markers stay until you uninstall Skywheel. In versions before 1.7.6, your settings (including any Hue Bridge connection) and the last widget summary can stay until then too. Uninstalling removes what Skywheel stored on your device, but copies in your own iCloud, Google or Claude account can remain there. Color changes you stored on a Hue Bridge can be removed with “Remove schedules” in the Hue lights card. Backup files you exported yourself must be deleted from wherever you saved them.</p>
 </section>
 
 <section>

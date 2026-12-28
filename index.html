@@ -3,27 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skywheel Astrology</title>
+<title>Skywheel Astrology: your birth sky, explained</title>
+<meta name="description" content="Skywheel draws your birth chart from the exact sky you were born under, explains it in plain words, and shows you those planets in tonight’s sky. No account, no ads, no tracking.">
+<meta name="theme-color" content="#0e1224">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Skywheel Astrology">
+<meta property="og:description" content="Your birth sky, explained in plain words. For iPhone, iPad and Android.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bladesrnm1-1984.github.io/skywheel/">
+<meta property="og:image" content="https://bladesrnm1-1984.github.io/skywheel/img/link-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
 <style>
-:root{--bg:#0e1224;--panel:#161b33;--ink:#e8eaf6;--mute:#9aa3c7;--gold:#e8c65a;--line:#2f3866}
-@media (prefers-color-scheme: light){:root{--bg:#f6f3ec;--panel:#fffdf8;--ink:#1f2340;--mute:#5c6384;--gold:#9a7300;--line:#d9d2c0}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:56px 16px}
-h1{font-family:Georgia,serif;color:var(--gold);font-weight:500;font-size:2.2rem;margin:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 20px 14px;margin-top:20px}
-a{color:var(--gold)}
-.mute{color:var(--mute)}
+@font-face{font-family:Fraunces;font-weight:600;font-display:swap;src:url(img/fraunces-600.woff2) format("woff2")}
+:root{--night:#0e1224;--deep:#060a1c;--pane:#1a2044;--ink:#e8eaf6;--soft:#bcc4e4;--gold:#f6dc8a;--line:#38427a;--edge:max(20px,calc((100vw - 1160px)/2))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ink);font:1.0625rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Fraunces,"Iowan Old Style",Palatino,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.012em;margin:0;text-wrap:balance}
+h2{font-size:clamp(2rem,4.4vw,3.2rem)}
+h3{font-size:1.45rem;color:var(--gold)}
+p{margin:.9em 0 0;max-width:36em}
+a{color:var(--gold);text-underline-offset:.2em}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+img{display:block;max-width:100%;height:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--night);padding:10px}
+
+.hero{position:relative;background:var(--deep)}
+.hero>img{width:100%;height:min(92vh,860px);min-height:620px;object-fit:cover;object-position:70% 40%}
+.brand{position:absolute;top:22px;left:var(--edge);font:600 1.35rem/1 Fraunces,Georgia,serif;color:var(--gold)}
+.pitch{position:absolute;left:var(--edge);bottom:9%;width:min(33rem,calc(100% - 40px))}
+.pitch h1{font-size:clamp(2.9rem,6.4vw,5.2rem)}
+.pitch p{font-size:1.2rem}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060a1ce0 6%,#060a1c90 32%,transparent 52%),linear-gradient(0deg,var(--night),transparent 22%)}
+.brand,.pitch{z-index:1}
+.when{color:var(--gold);font-weight:600}
+.key{padding:14px var(--edge) 0;color:var(--soft);font-size:.95rem}
+.key p{margin:0;max-width:none}
+
+section{padding:clamp(64px,9vw,124px) var(--edge) 0}
+.read{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,6vw,84px);align-items:center}
+.wheel{position:relative}
+.wheel img{width:100%;-webkit-mask:radial-gradient(circle closest-side at 50% 50.4%,#000 91.4%,transparent 92%);mask:radial-gradient(circle closest-side at 50% 50.4%,#000 91.4%,transparent 92%)}
+.mark{position:absolute;width:11.5%;aspect-ratio:1;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 26px #fff9;transition:left .5s cubic-bezier(.3,.8,.3,1),top .5s cubic-bezier(.3,.8,.3,1)}
+.pick{display:flex;gap:10px;margin:28px 0 0}
+.pick button{flex:1;min-height:52px;font:600 1rem/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.pick button[aria-pressed=true]{background:linear-gradient(#f6dc8a,#e8c65a);border-color:#e8c65a;color:#1b1630}
+.say{font:600 clamp(1.35rem,2.3vw,1.75rem)/1.32 Fraunces,Georgia,serif;min-height:5.4em;margin-top:24px}
+.note{color:var(--soft);font-size:.95rem}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px)}
+.pair>div:nth-child(2){margin-top:clamp(0px,9vw,120px)}
+.screen{border-radius:30px;border:1px solid #ffffff2e;margin-top:30px;width:min(100%,400px);aspect-ratio:402/760;object-fit:cover;object-position:top}
+.crop{aspect-ratio:402/600}
+
+.lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px clamp(28px,6vw,84px)}
+ul{margin:0;padding:0;list-style:none}
+li{padding:13px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,6vw,84px);margin-top:36px}
+.plans h3{margin-bottom:8px}
+.end{padding-bottom:clamp(64px,9vw,124px)}
+footer{border-top:1px solid var(--line);padding:28px var(--edge) 44px;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px 28px}
+footer p{margin:0 auto 0 0}
+
+@media(max-width:1080px){
+ .hero>img{height:62vh;min-height:430px;object-position:69% 45%;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+ .hero{background:none}.hero::after{display:none}
+ .pitch{position:relative;left:auto;bottom:auto;width:auto;padding:0 20px;margin-top:-34px}
+ .key{padding-top:22px}
+}
+@media(max-width:760px){
+ .read,.lists,.plans,.pair{grid-template-columns:minmax(0,1fr)}
+ .pair{gap:64px}.pair>div:nth-child(2){margin-top:0}
+ .plans{gap:36px}
+ .say{min-height:6.8em}
+}
+@media(prefers-reduced-motion:reduce){.mark{transition:none}}
 </style>
 </head>
 <body>
+<a class="skip" href="#chart">Skip to content</a>
+<header class="hero">
+  <div class="brand">✦ Skywheel</div>
+  <img src="img/sky.webp" width="1950" height="1170" fetchpriority="high" alt="Skywheel’s night sky: Jupiter, Mars and the full Moon along the zodiac between Leo and Cancer, with dashed circles marking a person’s birth Sun and Mercury.">
+  <div class="pitch">
+    <h1>Your birth sky,<br>explained</h1>
+    <p>Skywheel draws the exact sky from the moment you were born and tells you what it means in plain words. Then it helps you find those planets in the sky tonight.</p>
+    <!-- LAUNCH DAY: replace the next line with links to the App Store and Google Play pages. -->
+    <p class="when">Coming soon to iPhone, iPad and Android.</p>
+  </div>
+</header>
+<div class="key"><p>From the app: the dashed circles show where Maya’s Sun and Mercury were at birth. Maya is a made-up person.</p></div>
+
 <main>
-<h1>✦ Skywheel Astrology</h1>
-<p class="mute">Birth charts, daily transits, compatibility and astrocartography, calculated privately on your device.</p>
-<div class="card">
-<h2>Links</h2>
-<p><a href="privacy.html">Privacy policy</a></p>
-<p>Support and questions: <a href="mailto:kittyninjastudio@gmail.com">kittyninjastudio@gmail.com</a></p>
-</div>
+<section class="read" id="chart">
+  <div class="wheel">
+    <img src="img/wheel.webp" width="1100" height="1044" alt="Maya’s birth chart, a wheel of twelve colored signs with planets inside and lines joining them.">
+    <span class="mark" id="mark" style="left:16.6%;top:47.4%"></span>
+  </div>
+  <div>
+    <h2>A birth chart you can read</h2>
+    <p>Tap any planet, sign or house in the app to see what it means. Try three of Maya’s here:</p>
+    <div class="pick" role="group" aria-label="Part of the chart">
+      <button type="button" aria-pressed="true" data-x="16.6" data-y="47.4" data-t="Your Sun in Leo makes you a warm, expressive leader: the core of who you are.">Sun</button>
+      <button type="button" aria-pressed="false" data-x="71.3" data-y="77" data-t="Your Moon in Capricorn means you have controlled feelings and a need for competence and security.">Moon</button>
+      <button type="button" aria-pressed="false" data-x="12.5" data-y="50" data-t="Your Rising sign, Leo, means you come across as warm and confident, and it colors how you meet new people and situations.">Rising</button>
+    </div>
+    <p class="say" id="say" aria-live="polite">Your Sun in Leo makes you a warm, expressive leader: the core of who you are.</p>
+    <p class="note">Pick Beginner, Intermediate or Advanced and change it whenever you like. If you don’t know your birth time, Skywheel still works and tells you what is uncertain.</p>
+  </div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>A reading for today, from your own chart</h2>
+    <p>Each day’s reading comes from the planets crossing your chart, not just your Sun sign. Add a note or a mood, and look back later.</p>
+    <img class="screen" loading="lazy" src="img/today.webp" width="720" height="1565" alt="The Today screen, with the Moon’s phase, today’s theme and one suggested move.">
+  </div>
+  <div>
+    <h2>See what’s coming, and when it peaks</h2>
+    <p>The forecast shows which influences are building, peaking and fading over the months ahead, with eclipses, retrogrades and Moon phases.</p>
+    <img class="screen" loading="lazy" src="img/forecast.webp" width="720" height="1565" alt="The forecast screen: colored strips show when each influence starts, peaks and fades.">
+  </div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>Your life as a one-minute film</h2>
+    <p>Watch the slow planets move around your chart from the day you were born to today, set to music made from your own chart. Save it as a video to share.</p>
+    <img class="screen" loading="lazy" src="img/film.webp" width="720" height="1565" alt="The life film at age 7, with Saturn moving around the birth chart.">
+  </div>
+  <div>
+    <h2>A globe of places that suit you</h2>
+    <p>Astrocartography draws a line across the Earth for each planet in your chart. Tap anywhere to read what that place means for you.</p>
+    <img class="screen" loading="lazy" src="img/map.webp" width="720" height="1565" alt="The astrocartography globe, with colored planet lines crossing the continents.">
+  </div>
+</section>
+
+<section class="lists">
+  <h2>Room to go deeper</h2>
+  <ul>
+    <li>Nine house systems, including Placidus, Whole Sign, Koch and Regiomontanus</li>
+    <li>Tropical or sidereal zodiac, with four ayanamsas, nakshatras and dashas</li>
+    <li>Solar and lunar returns, progressions, profections, zodiacal releasing and firdaria</li>
+    <li>Asteroids, fixed stars, dignities and orbs you can adjust</li>
+    <li>A step-by-step course for learning to read a chart yourself</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Free for one person</h2>
+  <div class="plans">
+    <div><h3>Free</h3><ul>
+      <li>One person, with their full birth chart</li>
+      <li>Daily reading and forecast</li>
+      <li>Sky camera and life film</li>
+      <li>Astrocartography, returns and the course</li>
+    </ul></div>
+    <div><h3>Skywheel Pro</h3><ul>
+      <li>Unlimited people</li>
+      <li>Compatibility, composite and Davison charts, and Kundli matching</li>
+      <li>Midpoint trees, the 90° dial and harmonic charts</li>
+      <li>Shared pictures without the “Made with Skywheel” mark</li>
+    </ul></div>
+  </div>
+  <p>Pro is a yearly or monthly subscription, or a single lifetime purchase. The app shows the price for your country before you buy.</p>
+</section>
+
+<section class="end">
+  <h2>No account. No ads. No tracking.</h2>
+  <p>Charts and readings are worked out on your device, and your people, notes and journal are saved there. You can lock Skywheel with a PIN, which also encrypts them.</p>
+  <p>A few optional features go online, such as searching for a town that isn’t in the built-in list. The <a href="privacy.html">privacy policy</a> lists every one.</p>
+</section>
 </main>
+
+<footer>
+  <p>Skywheel is for entertainment and self-reflection.</p>
+  <a href="privacy.html">Privacy policy</a>
+  <a href="mailto:kittyninjastudio@gmail.com">Email support</a>
+</footer>
+<script>
+document.querySelectorAll('.pick button').forEach(function (b, i, all) {
+  b.addEventListener('click', function () {
+    all.forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
+    mark.style.left = b.dataset.x + '%'; mark.style.top = b.dataset.y + '%';
+    say.textContent = b.dataset.t;
+  });
+});
+var mark = document.getElementById('mark'), say = document.getElementById('say');
+</script>
 </body>
 </html>
